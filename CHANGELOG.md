@@ -53,6 +53,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   0.7.0, 0.7.3, 0.7.4 and 0.7.6 keep them and translate the one text node in place (measured in
   jsdom with a browser-like `innerText` setter, which jsdom lacks; without it the defect does not
   show at all). React 0.6.7 and Vue 0.2.1 still install 0.6.5, so the warning stays.
+- `drift-guard` tells a known fix from a new one. Each recorded defect carries the version
+  VERIFIED.md records it fixed in (`resolvedIn`). A fix that still holds prints as `STILL
+  FIXED` and asks for nothing; it used to print `FIXED … mark resolved` on every run. A recorded
+  fix whose defect is back now fails the run as a regression; it used to read as "still open".
 
 ## 0.3.5 - 2026-11-24
 

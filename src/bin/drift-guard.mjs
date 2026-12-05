@@ -112,6 +112,94 @@ export function typeSurface(pkgDir) {
     return parts.join('\n');
 }
 
+// ── Recorded defects: are they still present? ────────────────────────────────
+
+/**
+ * The defects VERIFIED.md records against the published SDKs. `resolvedIn` is
+ * the version its Defect status table records the fix in, or `null` while the
+ * defect is still open. It is what lets the guard tell apart three cases that
+ * used to print alike: a fix it already knew about (a confirmation, no action),
+ * a fix it did not (actionable), and a recorded fix whose defect is back (a
+ * REGRESSION, which used to read as "still open", that is, as no news).
+ */
+export const DEFECTS = [
+    {
+        id: 'B — Svelte <Phrase> doc example uses {n}',
+        resolvedIn: '3.5.0',
+        pkg: 'langsys-js-svelte',
+        // Present in a JSDoc block inside a .svelte file: NOT findable in the README.
+        classify: bracePlaceholderHits,
+    },
+    {
+        id: 'C — Vue <Phrase> doc example uses {n}',
+        resolvedIn: '0.2.0',
+        pkg: 'langsys-js-vue',
+        classify: bracePlaceholderHits,
+    },
+    {
+        id: 'D — Svelte declaration header omits Phrase/DontTranslate',
+        resolvedIn: '3.5.0',
+        pkg: 'langsys-js-svelte',
+        test: (surfaces) => {
+            const hdr = surfaces.find((s) => s.label === 'dist/index.d.ts');
+            if (!hdr) return false;
+            const summary = hdr.text.slice(0, hdr.text.indexOf('import'));
+            // Match only DOCUMENTED EXPORT BULLETS (` *   - \`Name\``), not any
+            // occurrence of the word. The header contains `{$t('Phrase','Cat')}`
+            // as an unrelated usage example, and a bare /Phrase/ test matched it
+            // — reporting a live defect as fixed, the worst possible failure for
+            // a drift guard.
+            const bullets = [...summary.matchAll(/^\s*\*\s+-\s+`([A-Za-z]+)`/gm)].map((m) => m[1]);
+            return bullets.includes('Translate') && !bullets.includes('Phrase');
+        },
+    },
+    {
+        id: 'Vue README documents apiUrl on init()',
+        resolvedIn: '0.2.0',
+        pkg: 'langsys-js-vue',
+        // A defect only while Vue sits on core 0.6, where init() drops the
+        // field. From langsys-js-vue 0.3.0 its range is `^0.7.4`, the config
+        // inherits core 0.7's `apiUrl`, and the README is right to document it.
+        appliesTo: (p) => coreRangeBelow07(p.dir),
+        notApplicable: 'it runs on core 0.7, where apiUrl is a real init() field',
+        test: (surfaces) => surfaces.some((s) => s.label === 'README' && /init\(\{[^}]*apiUrl/s.test(s.text)),
+    },
+    {
+        id: 'Svelte README claims Dates serialize to ISO 8601',
+        resolvedIn: '3.6.3',
+        pkg: 'langsys-js-svelte',
+        // "previously ISO 8601" / "was ISO 8601" is CORRECT prose describing the
+        // change. Only an unqualified claim is the defect — React's README says
+        // the former and a naive /ISO 8601/ test flagged it wrongly.
+        test: (surfaces) => surfaces.some((s) =>
+            s.label === 'README' &&
+            /ISO 8601/.test(s.text) &&
+            !/(previously|formerly|was|before \S+)\s+ISO 8601/i.test(s.text)),
+    },
+];
+
+/** Whether a binding's declared core range sits below 0.7 (a 0.x caret pins the minor). */
+function coreRangeBelow07(dir) {
+    let range;
+    try { range = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies?.['langsys-js-typescript']; }
+    catch { return true; }
+    const m = String(range ?? '').match(/(\d+)\.(\d+)/);
+    return !m || (Number(m[1]) === 0 && Number(m[2]) < 7);
+}
+
+/**
+ * Classify one recorded defect against one published version.
+ *
+ *   present, not recorded resolved -> 'open'        still open, a note
+ *   present, recorded resolved     -> 'regression'  the fix came undone: fail the run
+ *   absent,  recorded resolved     -> 'confirmed'   counted, asks for nothing
+ *   absent,  not recorded resolved -> 'resolved'    newly fixed: record it in VERIFIED.md
+ */
+export function classifyDefect({ present, resolvedIn }) {
+    if (present) return resolvedIn ? 'regression' : 'open';
+    return resolvedIn ? 'confirmed' : 'resolved';
+}
+
 // ── Executable body ─────────────────────────────────────────────────────────
 //
 // Everything below runs only when this file is invoked directly. The helper
@@ -133,6 +221,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
     const regressions = [];
     const resolutions = [];
+    // Recorded fixes that still hold: counted, never asked about again.
+    const confirmations = [];
     const notes = [];
     // Matches demoted by position rather than dropped — auditable, non-failing.
     const suppressed = [];
@@ -244,66 +334,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         }
     }
 
-    // ── Recorded defects: are they still present? ────────────────────────────────
-
-    const DEFECTS = [
-        {
-            id: 'B — Svelte <Phrase> doc example uses {n}',
-            pkg: 'langsys-js-svelte',
-            // Present in a JSDoc block inside a .svelte file: NOT findable in the README.
-            classify: bracePlaceholderHits,
-        },
-        {
-            id: 'C — Vue <Phrase> doc example uses {n}',
-            pkg: 'langsys-js-vue',
-            classify: bracePlaceholderHits,
-        },
-        {
-            id: 'D — Svelte declaration header omits Phrase/DontTranslate',
-            pkg: 'langsys-js-svelte',
-            test: (surfaces) => {
-                const hdr = surfaces.find((s) => s.label === 'dist/index.d.ts');
-                if (!hdr) return false;
-                const summary = hdr.text.slice(0, hdr.text.indexOf('import'));
-                // Match only DOCUMENTED EXPORT BULLETS (` *   - \`Name\``), not any
-                // occurrence of the word. The header contains `{$t('Phrase','Cat')}`
-                // as an unrelated usage example, and a bare /Phrase/ test matched it
-                // — reporting a live defect as fixed, the worst possible failure for
-                // a drift guard.
-                const bullets = [...summary.matchAll(/^\s*\*\s+-\s+`([A-Za-z]+)`/gm)].map((m) => m[1]);
-                return bullets.includes('Translate') && !bullets.includes('Phrase');
-            },
-        },
-        {
-            id: 'Vue README documents apiUrl on init()',
-            pkg: 'langsys-js-vue',
-            // A defect only while Vue sits on core 0.6, where init() drops the
-            // field. From langsys-js-vue 0.3.0 its range is `^0.7.4`, the config
-            // inherits core 0.7's `apiUrl`, and the README is right to document it.
-            appliesTo: (p) => coreRangeBelow07(p.dir),
-            notApplicable: 'it runs on core 0.7, where apiUrl is a real init() field',
-            test: (surfaces) => surfaces.some((s) => s.label === 'README' && /init\(\{[^}]*apiUrl/s.test(s.text)),
-        },
-        {
-            id: 'Svelte README claims Dates serialize to ISO 8601',
-            pkg: 'langsys-js-svelte',
-            // "previously ISO 8601" / "was ISO 8601" is CORRECT prose describing the
-            // change. Only an unqualified claim is the defect — React's README says
-            // the former and a naive /ISO 8601/ test flagged it wrongly.
-            test: (surfaces) => surfaces.some((s) =>
-                s.label === 'README' &&
-                /ISO 8601/.test(s.text) &&
-                !/(previously|formerly|was|before \S+)\s+ISO 8601/i.test(s.text)),
-        },
-    ];
-
-    /** Whether a binding's declared core range sits below 0.7 (a 0.x caret pins the minor). */
-    function coreRangeBelow07(dir) {
-        let range;
-        try { range = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies?.['langsys-js-typescript']; }
-        catch { return true; }
-        const m = String(range ?? '').match(/(\d+)\.(\d+)/);
-        return !m || (Number(m[1]) === 0 && Number(m[2]) < 7);
+    function report(d, p, present, where) {
+        const at = `${d.pkg}@${p.version}: ${d.id}`;
+        switch (classifyDefect({ present, resolvedIn: d.resolvedIn })) {
+            case 'open': notes.push(`still open in ${at}${where}`); break;
+            case 'regression': regressions.push(`${at} is back${where}; VERIFIED.md records it fixed in ${d.resolvedIn}`); break;
+            case 'confirmed': confirmations.push(`${at} (fixed in ${d.resolvedIn})`); break;
+            case 'resolved': resolutions.push(`FIXED in ${at}. Record it in VERIFIED.md and set resolvedIn: '${p.version}' in DEFECTS`); break;
+        }
     }
 
     for (const d of DEFECTS) {
@@ -320,17 +358,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             for (const w of mentions) {
                 suppressed.push(`${d.pkg}/${w} mentions \`Based on {n}\` outside a code block — likely a warning ABOUT the trap; confirm it is not an example to copy`);
             }
-            if (defects.length) notes.push(`still open in ${d.pkg}@${p.version}: ${d.id} (${defects.join(', ')})`);
-            else resolutions.push(`FIXED in ${d.pkg}@${p.version}: ${d.id} — mark resolved in VERIFIED.md`);
+            report(d, p, defects.length > 0, defects.length ? ` (${defects.join(', ')})` : '');
             continue;
         }
 
-        const stillThere = d.test(surfaces);
-        if (stillThere) {
-            notes.push(`still open in ${d.pkg}@${p.version}: ${d.id}`);
-        } else {
-            resolutions.push(`FIXED in ${d.pkg}@${p.version}: ${d.id} — mark resolved in VERIFIED.md`);
-        }
+        report(d, p, d.test(surfaces), '');
     }
 
     // ── Agent-facing repo docs — the highest-consequence surface ─────────────────
@@ -556,12 +588,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
     for (const r of regressions) console.log(`  ✗ REGRESSION  ${r}`);
     for (const r of resolutions) console.log(`  ↑ RESOLVED    ${r}`);
+    for (const c of confirmations) console.log(`  ✓ STILL FIXED ${c}`);
     for (const n of notes) console.log(`  · ${n}`);
     for (const s2 of suppressed) console.log(`  ~ SUPPRESSED  ${s2}`);
 
-    console.log(`\n${regressions.length} regression(s), ${resolutions.length} resolution(s), ${suppressed.length} suppressed.`);
+    console.log(`\n${regressions.length} regression(s), ${resolutions.length} new resolution(s), ${confirmations.length} recorded fix(es) still holding, ${suppressed.length} suppressed.`);
     if (suppressed.length) console.log('Suppressed = matched but positioned as prose. Not failures; skim them — a long or surprising list is a signal about the guard, not the docs.');
-    if (resolutions.length) console.log('Resolutions are not failures — update VERIFIED.md so fixed items stop reading as open.\n');
+    if (resolutions.length) console.log('New resolutions are not failures. Record each in VERIFIED.md and set its resolvedIn, so the next run counts it as confirmed.\n');
 
     process.exit(regressions.length > 0 ? 1 : 0);
 }

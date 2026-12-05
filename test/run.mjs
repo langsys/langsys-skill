@@ -1578,6 +1578,34 @@ test('drift-guard: brace-placeholder classifier separates the defect from correc
         1, 'control: the classifier must still detect a real defect');
 });
 
+test('drift-guard: a recorded fix that comes back is a regression, one that holds asks for nothing', async () => {
+    // Before resolvedIn, every fixed defect printed "FIXED … mark resolved" on every
+    // run, forever, and a fixed defect that came BACK printed "still open", the same
+    // words as one that never left. The guard was quietest on exactly the case it
+    // exists for.
+    const { classifyDefect, DEFECTS } = await import('../src/bin/drift-guard.mjs');
+    assert.equal(classifyDefect({ present: true, resolvedIn: '3.6.3' }), 'regression');
+    assert.equal(classifyDefect({ present: false, resolvedIn: '3.6.3' }), 'confirmed');
+    assert.equal(classifyDefect({ present: true, resolvedIn: null }), 'open');
+    assert.equal(classifyDefect({ present: false, resolvedIn: null }), 'resolved');
+
+    // Every recorded defect says which it is. A missing key would fall through to
+    // "open"/"resolved" and silently bring back the old behaviour for that entry.
+    for (const d of DEFECTS) {
+        assert.ok('resolvedIn' in d, `${d.id} must state resolvedIn (a version, or null while open)`);
+    }
+
+    // End to end through a real entry: the Svelte ISO 8601 claim, fixed in 3.6.3.
+    const iso = DEFECTS.find((d) => /ISO 8601/.test(d.id));
+    const readme = (text) => [{ label: 'README', text }];
+    const back = iso.test(readme('Dates serialize to ISO 8601 strings.\n'));
+    assert.equal(classifyDefect({ present: back, resolvedIn: iso.resolvedIn }), 'regression',
+        're-injecting the recorded defect must fail the run');
+    const held = iso.test(readme('Dates render in CLDR medium style (previously ISO 8601).\n'));
+    assert.equal(classifyDefect({ present: held, resolvedIn: iso.resolvedIn }), 'confirmed',
+        'a clean README must count as a confirmation, not a new resolution');
+});
+
 test('install: embedded tool paths resolve for the scope they were installed into', () => {
     // The markdown LINKS were rewritten per scope; the COMMANDS were not. So a
     // global install told the agent to run `node .langsys/bin/doctor.mjs`, which
