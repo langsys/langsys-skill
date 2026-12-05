@@ -1476,7 +1476,7 @@ upstream defect tracked here is now resolved in a published artifact.
 >
 > **Why it changed.** Until then a `RESOLVED` line printed for every absent defect, recorded or
 > not, so the same five asked for finished work on every run. That noise trained the eye past the
-> section, and the **Defect status** table below drifted for weeks (still calling PHP
+> section, and the **Defect status** table above drifted for weeks (still calling PHP
 > unpublished and four Svelte/Vue fixes "unreleased") while the table above it said RESOLVED. And
 > a recorded fix that came back printed as `still open`, the same words as a defect that never
 > left, so the guard was weakest on exactly the regressions it exists to catch.
