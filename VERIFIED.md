@@ -1945,3 +1945,28 @@ Each binding installed from npm into an empty project, `npm ls langsys-js-typesc
 Re-measured the same day after `langsys-js-typescript@0.7.6` was published: fresh installs of
 `langsys-js-react@0.7.0`, `langsys-js-vue@0.3.0`, `langsys-js-svelte@4.1.0` and the core alone
 all resolve core **0.7.6** (`npm ls`). The ICU measurements above were taken on 0.7.5.
+
+## `<Translate>` around a single element: fixed in core 0.7 (checked 2026-12-05)
+
+The core-0.6 guides warn that a single-token `<Translate>` assigns `innerText` and destroys what
+it wraps. Re-run against each published core, `new Translate(el)` in jsdom with the catalog's
+`t`, `lookup` and `lookupContent` stubbed to return `FR:<source>`.
+
+**jsdom does not implement `innerText`.** Assigning it only sets a JS property, so the first run
+showed 0.6.5 as harmless too. The control only reproduced the defect once the probe added a
+browser-like setter (`set(v) { this.textContent = v }`). A probe of this defect in jsdom without
+that setter passes on every version and proves nothing.
+
+| Markup | core 0.6.5 | core 0.7.0, 0.7.3, 0.7.4, 0.7.6 |
+|---|---|---|
+| `<span><!--[-->Hello world<!--]--></span>` (framework anchors) | `<span>FR:Hello world</span>`, 0 of 3 nodes kept | anchors kept, `FR:Hello world` between them, 3 of 3 |
+| `<button><i class="icon"></i>Save changes</button>` | `<button>FR:Save changes</button>`, icon gone | icon kept, text translated, 2 of 2 |
+| `<div><img alt="Welcome banner"></div>` | `<div>FR:Welcome banner</div>`, `<img>` gone | `<img>` kept, 1 of 1 |
+| `<input placeholder="Search here">` | unchanged | unchanged |
+
+`dist/index.mjs` has 2 `innerText` sites in 0.6.5 and none in 0.7.0 or later. The core
+CHANGELOG records it under 0.7.0: "no longer overwrites the elements in single-token content,
+`<img alt>` and `<input placeholder>` included." The pinned core-0.6 guides keep the warning,
+since React 0.6.7 and Vue 0.2.1 install 0.6.5, and now say where it stops. Not re-measured on
+0.7: whether a `{#await}` block still registers its loading placeholder, which is a separate
+problem from the overwrite.

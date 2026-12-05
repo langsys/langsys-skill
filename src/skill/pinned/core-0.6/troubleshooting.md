@@ -30,13 +30,16 @@ locale guard is only updated on the multi-token path.
 **Fix:** do not wrap a single element in `<Translate>`. Translate the attribute where it lives.
 `<Translate>` is for a block of markup with several pieces of content in it.
 
+Gone from core **0.7.0** on (its CHANGELOG; run on 0.7.0, 0.7.3, 0.7.4 and 0.7.6): the write goes into the one text node and leaves the rest of the host alone. React 0.7 and Vue 0.3 run core 0.7, so upgrading the binding is the other fix.
+
 ## A `<Translate>` block froze — it never updates again
 
 The state changed, the promise resolved, the store emitted. The block still shows its first value.
 
 **Cause:** the subtree yielded exactly **one** token, so the SDK assigned `element.innerText`,
 replacing every child — including the anchor nodes the framework uses to find that block. Every
-later update targets nodes that are no longer in the document.
+later update targets nodes that are no longer in the document. Core 0.7 keeps those anchors (see
+the section above).
 
 **Measured scope** (real `<Translate>` against published `0.6.5`, with the `innerText` setter
 instrumented rather than the outcome inferred):

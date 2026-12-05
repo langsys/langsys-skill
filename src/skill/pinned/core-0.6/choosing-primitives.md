@@ -47,7 +47,7 @@ Wrapping that in a `<Translate>` with no other content is wrong — it manufactu
 > ## Never wrap a single element in `<Translate>` — it destroys the element
 >
 > **This is a live defect in the shipped SDK, not a style preference.** Verified against
-> `langsys-js-typescript@0.6.5`, `dist/index.mjs:1408` and `:1427`.
+> `langsys-js-typescript@0.6.5`, `dist/index.mjs:1408` and `:1427`. Gone from core **0.7.0** on (its CHANGELOG; run on 0.7.0, 0.7.3, 0.7.4 and 0.7.6): the write goes into the one text node and leaves the rest of the host alone. React 0.7 and Vue 0.3 run core 0.7, so upgrading the binding is the other fix.
 >
 > When a `<Translate>` subtree yields exactly **one** token, the SDK takes a fast path that assigns
 > `element.innerText` — which **replaces every child of the host**. The premise behind it is that

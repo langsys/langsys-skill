@@ -198,6 +198,7 @@ The client's first render is pending too. Tokenization happens once, at mount, s
 - **every `{#await}` sharing a pending string collapses onto one content block**
 - and on the single-token path the SDK writes `innerText`, which replaces the framework's block
   anchors — so the resolved content **never renders at all.** The block reads `loading` forever.
+  (Core 0.7.0 and later keep the anchors; the first two points are not re-measured there.)
 
 **Never put `{#await}`, or any async boundary, inside `<Translate>`.**
 

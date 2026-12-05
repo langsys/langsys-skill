@@ -48,6 +48,11 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   runs the code.
 - `drift-guard`: the Vue README's `apiUrl` example is a defect only on Vue 0.2 and earlier, which
   run on core 0.6. From 0.3.0 it is the core 0.7 field.
+- The core-0.6 guides' `<Translate>`-around-one-element warning now says where it stops. Core
+  0.6.5 assigns `innerText` and replaces the wrapped `<img>`, icon or framework anchors; core
+  0.7.0, 0.7.3, 0.7.4 and 0.7.6 keep them and translate the one text node in place (measured in
+  jsdom with a browser-like `innerText` setter, which jsdom lacks; without it the defect does not
+  show at all). React 0.6.7 and Vue 0.2.1 still install 0.6.5, so the warning stays.
 
 ## 0.3.5 - 2026-11-24
 
