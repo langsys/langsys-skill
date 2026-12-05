@@ -10,8 +10,9 @@ note: |
 
     core >= 0.7   apiUrl is correct, and preferred over setBaseUrl()
     core 0.6.x    apiUrl is NOT a field. It is dropped with no error and the SDK
-                  keeps talking to production. React and Vue pin ^0.6.5, which
-                  cannot accept 0.7, so this is their case.
+                  keeps talking to production. langsys-js-react 0.6 and
+                  langsys-js-vue 0.2 pin ^0.6.5, which cannot accept 0.7, so this
+                  is their case. React 0.7 and Vue 0.3 are on core 0.7.
 
   Below 0.7, use the setter instead, and mind the ordering — it must run BEFORE
   init(), or init() has already authorized against the default host:

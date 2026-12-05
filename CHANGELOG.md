@@ -36,6 +36,11 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   yourself" became "keep one copy": a direct core in a range the binding accepts dedupes, and
   React 0.7.0 beside a direct core 0.7.3 still nests two. `doctor` names `langsys-typescript` for
   a React or Vue past its pin on core 0.7, and its two-cores error gives the fix the ranges allow.
+  `scan` routes the same way: a React or Vue project with no binding installed yet, or on React
+  0.7 / Vue 0.3, is sent to `langsys-typescript`, the package README (and README-SSR under
+  Next.js, Remix or Nuxt) and the core skill's `migration.md`, not to the core-0.6 `integrate/`
+  and `migrate/` tracks. The `no-init-apiurl` lint note no longer says React and Vue cannot
+  reach core 0.7.
 - `SKILL.md` rule 2: numbers inside plural and gender sentences no longer need formatting on core
   `langsys-js-typescript` 0.7.4 and later. Measured through React 0.7.0's `useT()` and `<Phrase>`
   and Vue 0.3.0's `useT()` in a server render (`1.234,5` in `de-DE`); 0.7.3 still prints `1234.5`.

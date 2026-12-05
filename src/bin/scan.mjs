@@ -869,11 +869,35 @@ const byBucket = {
 const hazardsByRule = new Map();
 for (const h of hazards) bump(hazardsByRule, h.rule);
 
+/**
+ * React 0.7 and Vue 0.3 run on core 0.7, which the pinned React/Vue guides and
+ * the migrate/ codemod tracks do not describe (they are core 0.6 only). A fresh
+ * install gets the 0.7 line, so only a binding already installed below it keeps
+ * the pinned route. Matches sdk-versions.md and doctor; without this, scan and
+ * doctor gave the same project contradictory routes.
+ */
+const CORE07_FROM = { 'langsys-js-react': '0.7.0', 'langsys-js-vue': '0.3.0' };
+function onCore06Binding(name) {
+    let v;
+    try { v = JSON.parse(readFileSync(join(projectRoot, 'node_modules', name, 'package.json'), 'utf8')).version; }
+    catch { return false; }            // not installed: a fresh install is on core 0.7
+    const [a, b] = String(v).split('.').map(Number);
+    const [x, y] = CORE07_FROM[name].split('.').map(Number);
+    return a < x || (a === x && b < y);
+}
+const core07Binding = (recommended in CORE07_FROM) && !onCore06Binding(recommended);
+
 const tracks = [];
-if (recommended) tracks.push(`integrate/${framework === 'vanilla' ? 'vanilla-ts' : framework}.md`);
-if (composer) tracks.push('integrate/php.md');
-if (metaFramework?.track) tracks.push(metaFramework.track);
-for (const i of incumbents) if (!tracks.includes(i.track)) tracks.push(i.track);
+if (core07Binding) {
+    tracks.push('langsys-typescript', `${recommended} README`);
+    if (metaFramework?.track) tracks.push(`${recommended} README-SSR`);
+    if (incumbents.length) tracks.push('langsys-typescript migration.md (legacyKeys)');
+} else {
+    if (recommended) tracks.push(`integrate/${framework === 'vanilla' ? 'vanilla-ts' : framework}.md`);
+    if (composer) tracks.push('integrate/php.md');
+    if (metaFramework?.track) tracks.push(metaFramework.track);
+    for (const i of incumbents) if (!tracks.includes(i.track)) tracks.push(i.track);
+}
 
 const profile = {
     root,

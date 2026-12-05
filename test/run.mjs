@@ -653,6 +653,40 @@ const project = (pkgDeps, files) => {
 };
 
 const kinds = (j) => j.totals.byKind;
+
+test('scan routes React by the binding it will run: core 0.7 by default, the pinned tracks only below it', () => {
+    // A fresh install gets langsys-js-react 0.7 on core 0.7, which the pinned
+    // integrate/ guides and the migrate/ codemods (core 0.6 only) do not describe.
+    // scan used to name those tracks for every React app, contradicting doctor.
+    const scanTracks = (dir) => JSON.parse(execFileSync('node',
+        [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' })).profile.tracks;
+    const fresh = project({ react: '^18.0.0', next: '^14.0.0', 'react-i18next': '^14.0.0' }, {});
+    const old = project({ react: '^18.0.0', next: '^14.0.0', 'react-i18next': '^14.0.0',
+                          'langsys-js-react': '^0.6.7' }, {
+        'node_modules/langsys-js-react/package.json': JSON.stringify({ name: 'langsys-js-react', version: '0.6.7' }),
+    });
+    const vue = project({ vue: '^3.4.0', 'vue-i18n': '^9.0.0', 'langsys-js-vue': '^0.3.0' }, {
+        'node_modules/langsys-js-vue/package.json': JSON.stringify({ name: 'langsys-js-vue', version: '0.3.0' }),
+    });
+    try {
+        const a = scanTracks(fresh);
+        assert.ok(a.includes('langsys-typescript'), `fresh React must route to the core skill: ${a}`);
+        assert.ok(a.includes('langsys-js-react README-SSR'), 'with the SSR README for Next.js');
+        assert.ok(a.some((t) => /migration\.md/.test(t)), 'and the core skill\'s migration path');
+        assert.ok(!a.some((t) => /^integrate\/|^migrate\//.test(t)), `no core-0.6 track: ${a}`);
+
+        const b = scanTracks(old);
+        assert.ok(b.includes('integrate/react.md') && b.includes('migrate/i18next.md'),
+            `React 0.6.7 keeps the pinned tracks: ${b}`);
+        assert.ok(!b.includes('langsys-typescript'), 'and is never sent to the core 0.7 skill');
+
+        const c = scanTracks(vue);
+        assert.ok(c.includes('langsys-typescript') && !c.includes('migrate/vue-i18n.md'),
+            `Vue 0.3.0 routes to the core skill: ${c}`);
+    } finally {
+        for (const d of [fresh, old, vue]) rmSync(d, { recursive: true, force: true });
+    }
+});
 const sitesOf = (j, kind) => j.sites.filter((s) => s.kind === kind);
 
 test('scan: a plain markup string is t(), not a component', () => {

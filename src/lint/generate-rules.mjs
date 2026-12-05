@@ -183,12 +183,13 @@ Record<string, unknown>. The narrower type compiles against both 0.4.x and 0.5.0
     //
     // `apiUrl` became a real init() field in base SDK 0.7.0 — and the PREFERRED
     // way to point at another host, since `setBaseUrl()` has to run before
-    // init() and leaves the SDK permanently inert if it runs after. But the
-    // React and Vue bindings pin `^0.6.5`, which on a 0.x version caps below
-    // 0.7, so in those apps the field is still silently dropped.
+    // init() and leaves the SDK permanently inert if it runs after. But
+    // React 0.6 and Vue 0.2 pin `^0.6.5`, which on a 0.x version caps below
+    // 0.7, so in those apps the field is still silently dropped. React 0.7 and
+    // Vue 0.3 declare `^0.7.4`, so there it is correct.
     //
-    // So the same line is correct in a Svelte or plain-TypeScript app and a
-    // silent misconfiguration in a React or Vue one, and nothing in the source
+    // So the same line is correct on core 0.7 and a silent misconfiguration on
+    // core 0.6, and nothing in the source
     // distinguishes them: it is decided by the resolved dependency. An error
     // here would fire on correct code in half the fleet, and a rule that fires
     // on correct code gets bypassed — taking the cases it was right about with
@@ -202,8 +203,9 @@ source does not say. Check it:
 
   core >= 0.7   apiUrl is correct, and preferred over setBaseUrl()
   core 0.6.x    apiUrl is NOT a field. It is dropped with no error and the SDK
-                keeps talking to production. React and Vue pin ^0.6.5, which
-                cannot accept 0.7, so this is their case.
+                keeps talking to production. langsys-js-react 0.6 and
+                langsys-js-vue 0.2 pin ^0.6.5, which cannot accept 0.7, so this
+                is their case. React 0.7 and Vue 0.3 are on core 0.7.
 
 Below 0.7, use the setter instead, and mind the ordering — it must run BEFORE
 init(), or init() has already authorized against the default host:
