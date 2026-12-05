@@ -1465,23 +1465,21 @@ lived outside markdown and a README-only audit misses them by construction.
 The Svelte 3.4.2 / Vue 0.1.2 confirmations this section used to wait on **all landed** — every
 upstream defect tracked here is now resolved in a published artifact.
 
-> **A caveat about how to read the guard's output, learned 2026-08-26.** Its `RESOLVED` lines are
-> emitted whenever a defect is absent upstream, with **no awareness of whether this file already
-> records it**. All five currently printed are already marked resolved above, so the guard's
-> closing advice — *"mark resolved in VERIFIED.md"* — asks for work that is already done, on every
-> run, forever. Treat a `RESOLVED` line as a *confirmation*, not a task, and check the tables here
-> before acting on one.
+> **How to read the guard's output** (since 61b2bdd, 2026-12-05). Each recorded defect carries the
+> version this file records it fixed in (`resolvedIn` in `DEFECTS`):
 >
-> That noise has a cost, and it is visible in this file's history: the standing five trained the
-> eye past the section, and the **Defect status** table below drifted for weeks — still calling
-> PHP unpublished and four Svelte/Vue fixes "unreleased" — while the table above it said
-> RESOLVED. Two tables in one file, contradicting each other, is what a permanently-ignored
-> signal buys.
+> - `✓ STILL FIXED`: a recorded fix still holds. Nothing to do.
+> - `↑ RESOLVED`: a defect is gone that is **not yet recorded** here. That is a task: record it
+>   in the tables above and set its `resolvedIn`, or the next regression of it will go unnoticed.
+> - `✗ REGRESSION … is back`: a recorded fix came undone. The run fails.
+> - `· still open`: a defect with no recorded fix, still present.
 >
-> The sharper half of the same gap: a defect recorded here as resolved that **came back** upstream
-> would print as `still open in <pkg>@<version>` — the wording for a defect that never left, which
-> reads as *no news*. So the guard is currently strongest on defects it has always seen and
-> weakest on regressions of fixes, which is the inverse of what a drift guard is for.
+> **Why it changed.** Until then a `RESOLVED` line printed for every absent defect, recorded or
+> not, so the same five asked for finished work on every run. That noise trained the eye past the
+> section, and the **Defect status** table below drifted for weeks (still calling PHP
+> unpublished and four Svelte/Vue fixes "unreleased") while the table above it said RESOLVED. And
+> a recorded fix that came back printed as `still open`, the same words as a defect that never
+> left, so the guard was weakest on exactly the regressions it exists to catch.
 
 ---
 
