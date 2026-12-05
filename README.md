@@ -44,7 +44,7 @@ you do not have.
 | | |
 |---|---|
 | **1. Scope** | `langsys-scan` reads the project: framework, bundler, existing i18n library, base locale — and counts every string to convert, split by how hard each one is. |
-| **2. Route** | Picks the matching SDK, then the installed skill for it — or the pinned guide, or that package's README if neither fits the installed version. It also checks which **core** the binding resolved to, since React and Vue pin core 0.6.5 and most 0.7 guidance does not apply to them. |
+| **2. Route** | Picks the matching SDK, then the installed skill for it — or the pinned guide, or that package's README if neither fits the installed version. It also checks which **core** the binding resolved to, since React 0.6 and Vue 0.2 pin core 0.6.5 and most 0.7 guidance does not apply to them. |
 | **3. Convert** | Wires `init()` once, then converts strings — choosing `t()`, `<Phrase>` or `<Translate>` per site, which is the decision that determines whether translations actually work. |
 | **4. Verify** | `langsys-doctor` checks the environment and versions; the linters catch the mistakes that compile fine and break only in other languages. |
 
@@ -69,8 +69,8 @@ Entirely optional. If you already have a project ID and key, the skill never ask
 | `langsys-js-typescript` | Vanilla TS/JS, Node, custom bindings | its own `langsys-typescript` skill |
 | `langsys-js-svelte` | Svelte 5, SvelteKit 2.10+ | its own `langsys-svelte` skill |
 | `langsys/langsys-php` | PHP 7.4+, server-rendered pages | its own `langsys-php` skill |
-| `langsys-js-react` | React 18+, Next.js (App + Pages Router), Remix, Vite | **pinned here** — `0.6.7` |
-| `langsys-js-vue` | Vue 3.4+, Nuxt, Vite | **pinned here** — `0.2.1` |
+| `langsys-js-react` | React 18+, Next.js (App + Pages Router), Remix, Vite | 0.7.x: `langsys-typescript` plus its README; **pinned here** — `0.6.7` |
+| `langsys-js-vue` | Vue 3.4+, Nuxt, Vite | 0.3.x: `langsys-typescript` plus its README; **pinned here** — `0.2.1` |
 | `langsys/langsys-php-laravel` | Laravel 10–12 | **pinned here** — `1.0.0` |
 | `langsys-js-server` | Node / Deno / Bun / Workers — **translated HTML on the server**, for crawler-visible copy | **pinned here** — `0.1.0` |
 
@@ -78,7 +78,7 @@ A skill that ships in its own package always wins over a pinned guide here. Unti
 the pinned guide applies at its stated version and nowhere else.
 
 Migrating? Dedicated tracks for **i18next / react-i18next**, **react-intl / FormatJS**, and
-**vue-i18n** — the codemod route, for the bindings on core 0.6.x. On core 0.7 the TypeScript
+**vue-i18n** — the codemod route, for the bindings on core 0.6.x (React 0.6, Vue 0.2). On core 0.7 the TypeScript
 core skill's `legacyKeys` path replaces them.
 
 ## What it gets right

@@ -209,8 +209,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             const dts = typeSurface(p.dir);
             // RESOLVED as of 0.7.0: `apiUrl` is a real init() field, and the
             // preferred way to point at another host. The pinned React/Vue
-            // guides still correctly say it does NOT exist, because those
-            // bindings install core 0.6.5 — so this is a boundary to keep, not
+            // guides still correctly say it does NOT exist, because React 0.6.7
+            // and Vue 0.2.1 install core 0.6.5 — so this is a boundary to keep, not
             // a correction to apply everywhere. What would be a regression now
             // is the field DISAPPEARING, or the core 0.6.x half going missing.
             if (!/apiUrl/.test(dts)) {
@@ -277,6 +277,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         {
             id: 'Vue README documents apiUrl on init()',
             pkg: 'langsys-js-vue',
+            // A defect only while Vue sits on core 0.6, where init() drops the
+            // field. From langsys-js-vue 0.3.0 its range is `^0.7.4`, the config
+            // inherits core 0.7's `apiUrl`, and the README is right to document it.
+            appliesTo: (p) => coreRangeBelow07(p.dir),
+            notApplicable: 'it runs on core 0.7, where apiUrl is a real init() field',
             test: (surfaces) => surfaces.some((s) => s.label === 'README' && /init\(\{[^}]*apiUrl/s.test(s.text)),
         },
         {
@@ -292,9 +297,22 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         },
     ];
 
+    /** Whether a binding's declared core range sits below 0.7 (a 0.x caret pins the minor). */
+    function coreRangeBelow07(dir) {
+        let range;
+        try { range = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies?.['langsys-js-typescript']; }
+        catch { return true; }
+        const m = String(range ?? '').match(/(\d+)\.(\d+)/);
+        return !m || (Number(m[1]) === 0 && Number(m[2]) < 7);
+    }
+
     for (const d of DEFECTS) {
         const p = pkgs[d.pkg];
         if (!p) continue;
+        if (d.appliesTo && !d.appliesTo(p)) {
+            notes.push(`not a defect in ${d.pkg}@${p.version}: ${d.id} — ${d.notApplicable}`);
+            continue;
+        }
         const surfaces = docSurfaces(p.dir);
 
         if (d.classify) {

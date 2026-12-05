@@ -2201,16 +2201,21 @@ test('tree: every pinned guide names the version it was verified against', () =>
     }
 });
 
-test('tree: the payload tells agents never to add the core in a React or Vue app', () => {
+test('tree: the payload keeps React and Vue on one core, and routes them by the core they resolve', () => {
     // Measured: React 0.6.7 + a direct core 0.7.0 install yields TWO cores, two
-    // catalogs and two registration queues, with nothing erroring. An agent
-    // reaching for a 0.7 feature in a React app will try exactly this.
+    // catalogs and two registration queues, with nothing erroring; so does React
+    // 0.7.0 beside a direct core 0.7.3. React 0.7 and Vue 0.3 resolve core 0.7,
+    // so the blanket "never route React/Vue to langsys-typescript" became wrong
+    // for them, and stays right for React 0.6 and Vue 0.2.
     const txt = readFileSync(join(root, 'src/skill/sdk-versions.md'), 'utf8');
-    assert.match(txt, /never install `langsys-js-typescript` yourself/i);
-    assert.match(txt, /0\.6\.5/, 'must name the core React and Vue actually resolve');
-    assert.match(txt, /separate module instances|two cores|Two cores/i);
-    assert.match(txt, /Never route a React or Vue app to `langsys-typescript`/i,
-        'the core skill describes 0.7 and must not be routed to from a 0.6 app');
+    assert.match(txt, /keep one copy of the core/i);
+    assert.match(txt, /separate module instances/i);
+    assert.match(txt, /deduped/, 'must say how to check for one copy');
+    assert.match(txt, /`langsys-js-react` \*\*0\.7\.x\*\* \| `langsys-typescript`/,
+        'React 0.7 must be routed to the core skill');
+    assert.match(txt, /exactly \*\*0\.6\.7\*\* \| \[pinned\/react\.md\]/,
+        'React 0.6.7 must stay on its pinned guide');
+    assert.match(txt, /Never mix the two cores' guidance/);
 });
 
 // ── Review fixes: each of these fails without its fix ─────────────────────────
@@ -2313,6 +2318,78 @@ test('tree: doctor checks the pins that are not npm bindings, and never stays si
             'the Laravel pin must be read from the lock file');
     } finally {
         rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+/**
+ * A React project laid out on disk: the binding at `react`, declaring `declares`
+ * on the core, with the core hoisted at `top` and, optionally, nested at `nested`.
+ */
+const reactOnCore = ({ react, declares, top, nested = null }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'langsys-react-core-'));
+    const put = (rel, json) => {
+        mkdirSync(join(dir, rel), { recursive: true });
+        writeFileSync(join(dir, rel, 'package.json'), JSON.stringify(json));
+    };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({
+        name: 'app', dependencies: { react: '^18.0.0', 'langsys-js-react': `^${react}` },
+    }));
+    put('node_modules/react', { name: 'react', version: '18.3.1' });
+    put('node_modules/langsys-js-react', {
+        name: 'langsys-js-react', version: react, dependencies: { 'langsys-js-typescript': declares },
+    });
+    if (top) put('node_modules/langsys-js-typescript', { name: 'langsys-js-typescript', version: top });
+    if (nested) put('node_modules/langsys-js-react/node_modules/langsys-js-typescript',
+        { name: 'langsys-js-typescript', version: nested });
+    return dir;
+};
+
+test('tree: a React binding past its pin on core 0.7 is routed to langsys-typescript, one on 0.6 is not', () => {
+    // React 0.7.0 and Vue 0.3.0 resolve core 0.7, whose skill the installer copies
+    // in. Telling such a project only "read the README" leaves the core half of
+    // the guidance unnamed; telling a 0.6 project to read langsys-typescript is
+    // the silent cross-core substitution the pinned guides exist to prevent.
+    const on07 = reactOnCore({ react: '0.7.0', declares: '^0.7.4', top: '0.7.5' });
+    const on06 = reactOnCore({ react: '0.6.8', declares: '^0.6.5', top: '0.6.5' });
+    try {
+        const a = doctorOn(on07);
+        assert.match(a, /langsys-js-react@0\.7\.0 is outside the pinned guide \(0\.6\.7\)/);
+        assert.match(a, /runs on core 0\.7\.5: read the langsys-typescript skill for the core/,
+            'a binding past its pin on core 0.7 must be sent to the core skill');
+        assert.match(a, /The langsys-typescript skill describes this core/);
+
+        const b = doctorOn(on06);
+        assert.match(b, /langsys-js-react@0\.6\.8 is outside the pinned guide/);
+        assert.doesNotMatch(b, /read the langsys-typescript skill for the core/,
+            'a binding on core 0.6 must never be sent to the 0.7 core skill');
+        assert.match(b, /Do not read the langsys-typescript skill for this app/);
+    } finally {
+        rmSync(on07, { recursive: true, force: true });
+        rmSync(on06, { recursive: true, force: true });
+    }
+});
+
+test('tree: two copies of the core get the fix their ranges allow', () => {
+    // Measured: react 0.7.0 beside a direct core 0.7.3 nests its own 0.7.5, and a
+    // range both accept dedupes them. A 0.6 binding beside core 0.7 cannot share
+    // one, so there the only fix is dropping the direct dependency.
+    const same = reactOnCore({ react: '0.7.0', declares: '^0.7.4', top: '0.7.3', nested: '0.7.5' });
+    const cross = reactOnCore({ react: '0.6.7', declares: '^0.6.5', top: '0.7.0', nested: '0.6.5' });
+    try {
+        const a = doctorOn(same);
+        assert.match(a, /runs on core 0\.7\.5 while the project also has core 0\.7\.3/);
+        assert.match(a, /a range langsys-js-react's own \^0\.7\.4 accepts/,
+            'within one minor the fix is a range that dedupes');
+        assert.doesNotMatch(a, /not reachable from a binding/);
+
+        const b = doctorOn(cross);
+        assert.match(b, /runs on core 0\.6\.5 while the project also has core 0\.7\.0/);
+        assert.match(b, /not reachable from a binding on core 0\.6\.5/,
+            'across minors the direct dependency has to go');
+        assert.doesNotMatch(b, /accepts, so that/);
+    } finally {
+        rmSync(same, { recursive: true, force: true });
+        rmSync(cross, { recursive: true, force: true });
     }
 });
 

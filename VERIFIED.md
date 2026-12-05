@@ -1926,3 +1926,18 @@ unknown *options* was already there for the same reason; the positional case was
   in Russian and Polish, `few` in Arabic. A select falls to its `other` branch.
 - **Versions.** `langsys-js-typescript` 0.7.2 and `langsys-js-svelte` 4.0.3, each installed into an
   empty project, resolve core 0.7.2. `langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1 declare `^0.6.5`.
+
+## React 0.7.0 and Vue 0.3.0 on core 0.7 (checked 2026-12-05)
+
+Each binding installed from npm into an empty project, `npm ls langsys-js-typescript` read.
+
+| Claim | Version | Evidence |
+|---|---|---|
+| `langsys-js-react@0.7.0` and `langsys-js-vue@0.3.0` declare `^0.7.4` and resolve core 0.7.5 | react 0.7.0, vue 0.3.0, core 0.7.5 | `npm ls` in each fresh project; `langsys-js-svelte@4.1.0` also resolves 0.7.5 |
+| Neither binding ships `skill/`; the installer copies `langsys-typescript@0.7.5` from the hoisted core | react 0.7.0 | `install --dry-run --host=claude` in the React project lists `SDK skills: langsys-typescript@0.7.5` |
+| A direct core in the binding's range dedupes; an older 0.7 core splits | react 0.7.0 + core 0.7.5 / 0.7.3 | `npm ls`: `0.7.5 deduped`; with 0.7.3 the binding nests its own 0.7.5 |
+| Numbers inside ICU are formatted for the locale from core 0.7.4, not 0.7.3 | core 0.7.3, 0.7.4, 0.7.5 | `interpolate` on a plural with `{n: 1234.5}` in `de-DE`: 0.7.3 `1234.5`, 0.7.4 and 0.7.5 `1.234,5`. A number passed as a string prints as given |
+| Through the bindings | react 0.7.0, vue 0.3.0 | Server render after `seedCatalog(…, 'de-DE')`: `useT()` and `<Phrase>` (React), `useT().value` (Vue) render `1.234 … 1.234,5`, the `Date` as `14.03.2026`, and the `name_gender` select. No locale loaded: English formatting, no throw |
+| `name_gender` in an object literal typechecks | react 0.7.0, TypeScript 5 strict | `tsc --noEmit` on `t('{name} joined', 'Inbox', { name, name_gender: 'female' })` |
+| A `Date` inside ICU renders in the runtime's time zone | core 0.7.5 | `2026-03-14T23:30Z` renders `14.03.2026` under `TZ=UTC`, `15.03.2026` under `Pacific/Kiritimati` |
+| Vue 0.3.0 accepts `apiUrl` on `init()` | vue 0.3.0 | Its config inherits core 0.7.5's `iLangsysInitConfig`, which declares `apiUrl`; README documents it |

@@ -10,7 +10,7 @@
  *
  * 1. NESTED COPIES ARE REPORTED, NOT HIDDEN. npm satisfies a binding's own
  *    dependency range with a nested copy, so a project can hold two versions of
- *    one core — React pins `^0.6.5` and cannot accept 0.7. If both ship a skill,
+ *    one core — React 0.6 pins `^0.6.5` and cannot accept 0.7. If both ship a skill,
  *    the shallowest wins and the other is returned as a conflict, because that
  *    situation is a real hazard in the project and not a quirk of this tool:
  *    the two copies are separate module instances with separate catalogs.

@@ -2,7 +2,7 @@
 
 > **Pinned guide.** Verified against `langsys-js-react@0.6.7`, which installs base SDK core **0.6.5**.
 > A project on another version reads that package's own README instead —
-> [why](./README.md).
+> [why](./README.md). The latest release, `langsys-js-react@0.7.0`, is on core 0.7 and is not described here.
 
 `langsys-js-react@0.6.7` · requires **React 18 or 19** (built on `useSyncExternalStore`).
 

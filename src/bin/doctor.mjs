@@ -123,11 +123,28 @@ function reportPin(name, v) {
         ok(`${name}@${v} matches the pinned guide`,
            PINNED_CORE_PACKAGES.has(name) ? `That guide describes base SDK core ${PINNED_CORE}.` : undefined);
     } else {
+        // React 0.7 and Vue 0.3 left the pinned guides' core: they resolve core
+        // 0.7, whose own skill (`langsys-typescript`) the installer copies in. So
+        // past the pin, the core half of the guidance is that skill and only the
+        // binding half is the README. Keyed on the RESOLVED core, not the
+        // binding's version, because the core is what decides behaviour.
+        const core = PINNED_CORE_PACKAGES.has(name) ? resolvedCoreOf(name) : null;
+        const onNewCore = core && cmpVersion(core, '0.7.0') >= 0;
         warn(`${name}@${v} is outside the pinned guide (${pinned})`,
              `This package's guide for ${name} was verified against ${pinned} only. ` +
-             `Read ${name}'s own README instead, and say that is what you used. ` +
+             (onNewCore
+                 ? `${name}@${v} runs on core ${core}: read the langsys-typescript skill for the core, ` +
+                   `then ${name}'s own README for its components and hooks, and say that is what you used. `
+                 : `Read ${name}'s own README instead, and say that is what you used. `) +
              `A guide a version behind is wrong exactly where the failures are silent.`);
     }
+}
+
+/** The core a binding resolved to on disk: its nested copy if any, else the hoisted one. */
+function resolvedCoreOf(name) {
+    const nested = readJson(join(root, 'node_modules', name, 'node_modules', 'langsys-js-typescript', 'package.json'));
+    const top = readJson(join(root, 'node_modules', 'langsys-js-typescript', 'package.json'));
+    return nested?.version ?? top?.version ?? null;
 }
 
 /** Pinned packages whose guide describes core 0.6.5 rather than their own version. */
@@ -218,7 +235,8 @@ for (const name of bindings) {
 // The question that decides which half of every version-gated rule applies, and
 // one a human cannot answer by reading package.json: a binding's own version
 // says nothing about the core underneath. `^0.6.5` pins the MINOR on a 0.x
-// version, so React and Vue cannot accept 0.7 at all.
+// version, so React 0.6 and Vue 0.2 cannot accept 0.7 at all; React 0.7 and
+// Vue 0.3 declare `^0.7.4`.
 //
 // Reported per binding, from the layout on disk, because a nested copy is both
 // the honest answer and a hazard worth naming.
@@ -231,17 +249,27 @@ for (const name of bindings) {
     if (!resolved) continue;
 
     if (nested && top && nested.version !== top.version) {
+        // The fix depends on whether the two ranges can meet. A 0.6 binding
+        // cannot share a 0.7 core, so the only fix is removing the direct one;
+        // a 0.7 binding beside an older 0.7 core just needs a range that dedupes.
+        const sameMinor = nested.version.split('.').slice(0, 2).join('.') ===
+                          top.version.split('.').slice(0, 2).join('.');
+        const declared = readJson(join(root, 'node_modules', name, 'package.json'))
+            ?.dependencies?.['langsys-js-typescript'];
         err(`${name} runs on core ${nested.version} while the project also has core ${top.version}`,
             `Two copies of the core are installed, so there are two module instances: two locale ` +
             `subscriptions, two in-memory catalogs and two registration queues over one project, ` +
             `neither aware of the other. Nothing errors and the base language renders correctly. ` +
-            `Remove the direct langsys-js-typescript dependency and import only from ${name}; ` +
-            `a core 0.7 feature is not reachable from a binding pinned below it.`);
+            (sameMinor
+                ? `Remove the direct langsys-js-typescript dependency, or give it a range ${name}'s own ` +
+                  `${declared ?? 'range'} accepts, so that \`npm ls langsys-js-typescript\` shows one version.`
+                : `Remove the direct langsys-js-typescript dependency and import only from ${name}; ` +
+                  `a core ${top.version} feature is not reachable from a binding on core ${nested.version}.`));
     } else {
         ok(`${name} runs on core ${resolved}`,
            cmpVersion(resolved, '0.7.0') < 0
                ? `Core ${resolved} guidance applies, not core 0.7. Do not read the langsys-typescript skill for this app.`
-               : undefined);
+               : `The langsys-typescript skill describes this core.`);
     }
 }
 

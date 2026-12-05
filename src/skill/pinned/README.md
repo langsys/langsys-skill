@@ -33,13 +33,16 @@ that is confidently stale.
 
 ## Why `core-0.6/` exists separately
 
-The React and Vue bindings install base SDK **0.6.5**, not 0.7, and cannot be moved to 0.7
-without a new release of the binding — see [../sdk-versions.md](../sdk-versions.md). So the
-core rules they need are the 0.6.x ones, and they live in `core-0.6/`.
+`langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1 install base SDK **0.6.5**, not 0.7, and
+their range cannot reach 0.7 — see [../sdk-versions.md](../sdk-versions.md). So the core rules
+they need are the 0.6.x ones, and they live in `core-0.6/`.
 
-**Do not read `core-0.6/` for a Svelte or plain-TypeScript project**, and do not read the
-`langsys-typescript` core skill for a React or Vue project. Both substitutions are wrong, and
-wrong quietly.
+`langsys-js-react` 0.7 and `langsys-js-vue` 0.3 install core 0.7. They are not served from this
+folder: read the `langsys-typescript` core skill, then the package's README.
+
+**Do not read `core-0.6/` for a project on core 0.7** (Svelte 4, plain TypeScript, React 0.7,
+Vue 0.3), and do not read the `langsys-typescript` core skill for a React 0.6 or Vue 0.2
+project. Both substitutions are wrong, and wrong quietly.
 
 ## What left this folder, and where it went
 

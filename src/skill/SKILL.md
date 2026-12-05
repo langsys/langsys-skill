@@ -43,8 +43,8 @@ a different version's skill; that is the one move guaranteed to be wrong.
 2. **Pick the SDK(s)** — [choosing-sdks.md](./choosing-sdks.md). One per place content is
    rendered; a PHP backend plus a JS frontend is two.
 3. **Check the versions before installing** — [sdk-versions.md](./sdk-versions.md). Which core
-   a binding brings decides which rules apply, and in a React or Vue app you must never add
-   the core yourself.
+   a binding brings decides which rules apply, and in a React or Vue app a second copy of the
+   core is the silent failure to avoid.
 4. **Set up the project and keys** — [projects-and-keys.md](./projects-and-keys.md). Also the
    answer to "why is nothing registering".
 5. **Read the step-2 core skill, then step 3**, and only then write code.
@@ -108,27 +108,31 @@ The rule leaves two gaps, and each has its own answer:
 - **Gender forms need the gender passed.** In a language with grammatical gender, Langsys can
   turn `{name}` into `{name_gender, select, …}` in the translation. Pass `name_gender`
   (`female`, `male`) beside `name`. `langsys-js-typescript` ≥ 0.7 (and so `langsys-js-svelte`
-  4.x) and `langsys/langsys-php` 2.x accept it in any call. Core 0.6, which `langsys-js-react`
-  0.6.x, `langsys-js-vue` 0.2.x and `langsys-js-svelte` 3.x run on, types `t()`'s params from
-  the phrase as written, so an object literal carrying `name_gender` is a type error. Its runtime
-  uses the param all the same. Pass it in a `<Phrase>` or `<Translate>` `params` prop, or in a
-  params object built before the call, and the gendered form renders. When a component's debug
-  warning says `name_gender` matches no placeholder and suggests `%name_gender%`, ignore it:
-  writing that would print the gender into the sentence. Without the param a gendered
-  translation renders its neutral `other` form, which is a correct sentence but not a gendered
-  one. `langsys/langsys-php` 1.x never asks for these forms, so it always renders neutral.
-- **Format dates, times and every number but the count yourself, and pass them as strings.**
+  4.x, `langsys-js-react` 0.7 and `langsys-js-vue` 0.3) and `langsys/langsys-php` 2.x accept it
+  in any call. Core 0.6, which `langsys-js-react` 0.6.x, `langsys-js-vue` 0.2.x and
+  `langsys-js-svelte` 3.x run on, types `t()`'s params from the phrase as written, so an object
+  literal carrying `name_gender` is a type error. Its runtime uses the param all the same. Pass
+  it in a `<Phrase>` or `<Translate>` `params` prop, or in a params object built before the
+  call, and the gendered form renders. When a component's debug warning says `name_gender`
+  matches no placeholder and suggests `%name_gender%`, ignore it: writing that would print the
+  gender into the sentence. Without the param a gendered translation renders its neutral
+  `other` form, which is a correct sentence but not a gendered one. `langsys/langsys-php` 1.x
+  never asks for these forms, so it always renders neutral.
+- **Format dates and times yourself, and pass them as strings. On older SDKs, numbers too.**
   The server decides per language which sentences get plural or gender forms, so a call cannot
-  know whether its sentence has them, and inside such a sentence two things go wrong:
-  - **Numbers** other than the count render unformatted (`1234.5`, not `1.234,5`), in every SDK
-    except `langsys/langsys-php` ≥ 2.2.2, which formats them for the locale.
+  know whether its sentence has them, and inside such a sentence things go wrong:
+  - **Numbers** other than the count render unformatted (`1234.5`, not `1.234,5`), except on
+    core `langsys-js-typescript` ≥ 0.7.4 and `langsys/langsys-php` ≥ 2.2.2, which format them
+    for the locale. React 0.7 and Vue 0.3 always resolve such a core; Svelte 4.x on an old
+    lockfile may not, so check `npm ls`. In JavaScript a number passed as a string prints as is.
   - **Dates** on core 0.6 do not render as text. `t()` returns an array holding the raw `Date`.
     React throws *Objects are not valid as a React child*. A Vue template prints the array as
     JSON. `<Phrase>`, `<Translate>` and `langsys-js-svelte` 3.x's `$t` print it joined with commas, with the
     `Date` in its raw `toString()` form in the host's time zone.
 
   No SDK formats a time of day either. A `Date` renders as a date only, in the medium style
-  (`Mar 14, 2026`). So format these values in the locale the page renders in and the user's
+  (`Mar 14, 2026`), and in the time zone of whatever runs the code, so a server render shows
+  the server's date. So format these values in the locale the page renders in and the user's
   time zone. On the server, that is the request's locale. In JavaScript:
   - a date: `new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(d)`
   - a time: `new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(d)`

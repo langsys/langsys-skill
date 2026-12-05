@@ -44,8 +44,8 @@ Four consequences, and each one surprises someone:
    per-user, a server process that renders for many users cannot hold one.
 4. **The SDK never infers it from the key type and never caches it.**
 
-On older SDKs — base SDK 0.6.x, which is what the React and Vue bindings install, and PHP SDK
-1.x — the key's type is the whole decision, read once from the validation response. See
+On older SDKs — base SDK 0.6.x, which `langsys-js-react` 0.6.x, `langsys-js-vue` 0.2.x and
+`langsys-js-svelte` 3.x install, and PHP SDK 1.x — the key's type is the whole decision, read once from the validation response. See
 [sdk-versions.md](./sdk-versions.md) for which applies here.
 
 ### Automatic discovery: a visitor's miss can get the page registered
@@ -88,7 +88,8 @@ registers nothing.
 So the write path for a **public** site can be discovery itself. For anything a visitor reaches
 only after signing in, it is still an allow-listed machine or write grants.
 
-Only a browser SDK on base SDK **0.7+** reports. Base SDK 0.6.x never reports, and nothing is
+Only a browser SDK on base SDK **0.7+** reports, which includes `langsys-js-react` 0.7 and
+`langsys-js-vue` 0.3. Base SDK 0.6.x never reports, and nothing is
 reported from a server render, so a PHP-rendered page is never discovered this way. Reporting
 is also gated on the key's own discovery policy (on by default for a new key). Tracking
 parameters are stripped first, a URL carrying a credential-shaped parameter is never reported,

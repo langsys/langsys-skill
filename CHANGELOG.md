@@ -28,6 +28,21 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   but clicks nothing, 60 renders an hour per project, 24 hours off after a login wall, 6 hours off
   after three renders that found nothing. `two-languages.md` no longer says client-only content
   on a public page registers from nowhere.
+- React and Vue on core 0.7. `langsys-js-react` 0.7.0 and `langsys-js-vue` 0.3.0 declare
+  `langsys-js-typescript` `^0.7.4` and, installed into empty projects, resolve core 0.7.5. Neither
+  ships a skill, so `sdk-versions.md` and `choosing-sdks.md` now route them to `langsys-typescript`
+  (which the installer copies from the core they resolve) plus the package's README and
+  README-SSR. React 0.6.7 and Vue 0.2.1 keep their pinned guides. "Never install the core
+  yourself" became "keep one copy": a direct core in a range the binding accepts dedupes, and
+  React 0.7.0 beside a direct core 0.7.3 still nests two. `doctor` names `langsys-typescript` for
+  a React or Vue past its pin on core 0.7, and its two-cores error gives the fix the ranges allow.
+- `SKILL.md` rule 2: numbers inside plural and gender sentences no longer need formatting on core
+  `langsys-js-typescript` 0.7.4 and later. Measured through React 0.7.0's `useT()` and `<Phrase>`
+  and Vue 0.3.0's `useT()` in a server render (`1.234,5` in `de-DE`); 0.7.3 still prints `1234.5`.
+  Dates and times keep the advice: a `Date` renders as a date only, in the time zone of whatever
+  runs the code.
+- `drift-guard`: the Vue README's `apiUrl` example is a defect only on Vue 0.2 and earlier, which
+  run on core 0.6. From 0.3.0 it is the core 0.7 field.
 
 ## 0.3.5 - 2026-11-24
 

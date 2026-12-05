@@ -14,21 +14,25 @@ wrong often enough to check every time.
 ## 1. The core a binding brings
 
 Measured by installing each published binding into an empty project and reading the resolved
-`langsys-js-typescript/package.json`:
+`langsys-js-typescript/package.json` (2026-12-05):
 
 | You install | Published | Declares | **Resolves core** |
 |---|---|---|---|
-| `langsys-js-typescript` | 0.7.3 | — | **0.7.3** |
-| `langsys-js-svelte` | 4.1.0 | `^0.7.3` | **0.7.3** |
+| `langsys-js-typescript` | 0.7.5 | — | **0.7.5** |
+| `langsys-js-svelte` | 4.1.0 | `^0.7.3` | **0.7.5** |
+| `langsys-js-react` | 0.7.0 | `^0.7.4` | **0.7.5** |
+| `langsys-js-vue` | 0.3.0 | `^0.7.4` | **0.7.5** |
 | `langsys-js-react` | 0.6.7 | `^0.6.5` | **0.6.5** |
 | `langsys-js-vue` | 0.2.1 | `^0.6.5` | **0.6.5** |
 | `langsys-js-svelte` 3.x | 3.6.17 | `^0.6.4` | **0.6.5** |
 
-**`^0.6.5` does not admit 0.7.0.** A caret on a `0.x` version pins the minor — `^0.6.5` means
-`>=0.6.5 <0.7.0`. So a React or Vue app is on core **0.6.5** today, and `npm update` will not
-move it. Only a new release of the binding can.
+**A caret on a `0.x` version pins the minor.** `^0.6.5` means `>=0.6.5 <0.7.0`, so an app on
+`langsys-js-react` 0.6.x or `langsys-js-vue` 0.2.x is on core **0.6.5**, and `npm update` will
+not move it. Only upgrading the binding to `langsys-js-react` 0.7 or `langsys-js-vue` 0.3 does.
+A lockfile can also hold a core older than a fresh install gets: Svelte 4.1.0's `^0.7.3`
+admits 0.7.3, which lacks 0.7.4's number formatting.
 
-**Do not read a binding's own version as a core version.** `langsys-js-react@0.6.7` and
+**Do not read a binding's own version as a core version.** `langsys-js-react@0.7.0` and
 `langsys-js-svelte@4.1.0` tell you nothing about the core underneath. Only the resolved
 dependency does:
 
@@ -37,10 +41,11 @@ npm ls langsys-js-typescript         # the resolved core, and where each copy ca
 composer show langsys/langsys-php    # the resolved PHP SDK
 ```
 
-### In a React or Vue app, never install `langsys-js-typescript` yourself
+### In a React or Vue app, keep one copy of the core
 
-**Use only the core the binding brings.** Adding the core as a direct dependency to reach a
-0.7 feature does not upgrade the binding — it gives the app **two cores**. Measured:
+**Use the core the binding brings.** Adding the core as a direct dependency does not upgrade
+the binding. When the direct range and the binding's own range cannot meet, it gives the app
+**two cores**. Measured:
 
 ```
 npm i langsys-js-react@0.6.7 langsys-js-typescript@0.7.0
@@ -54,27 +59,37 @@ npm satisfies the binding's own `^0.6.5` with a nested copy, so both versions ar
 loaded. They are separate module instances: two locale subscriptions, two in-memory catalogs
 and two registration queues over one project, with neither aware of the other. `useT()` and
 `<Translate>` run on 0.6.5 while anything you import directly runs on 0.7.0. **Nothing
-errors**, and the base language renders correctly throughout.
+errors**, and the base language renders correctly throughout. The same split happens on 0.7:
+`langsys-js-react@0.7.0` beside a direct `langsys-js-typescript@0.7.3` nests its own 0.7.5.
 
-So: in a React or Vue app, import only from `langsys-js-react` / `langsys-js-vue`. If a
-feature you want is core 0.7 only, it is not available in that app — wait for the binding to
-raise its range. Removing a direct core dependency someone already added is a fix, not a
-regression.
+So import from `langsys-js-react` / `langsys-js-vue`. The 0.7 bindings' READMEs name one thing
+to import from the core directly (the raw `writeEnabled` signal); if you do, give the direct
+dependency a range the binding's own accepts, and check that `npm ls langsys-js-typescript`
+shows a single version (`deduped`). On a 0.6 binding no direct 0.7 dependency can meet its
+range: a core 0.7 feature is not reachable there until the binding is upgraded.
 
-### Never route a React or Vue app to `langsys-typescript`
+### Which guidance a React or Vue app reads
 
-The `langsys-typescript` core skill describes core **0.7**. A React or Vue app is on core
-0.6.5, so that skill's rules are wrong for it in ways that fail silently — locale case, the
-no-match answer from `detectPreferredLocale`, who decides registration, whether `apiUrl`
-exists. Those apps are served by this package's pinned guides instead:
+Neither binding ships a skill of its own yet. Which guidance applies depends on the binding's
+version, because that decides the core:
 
 | App | Read |
 |---|---|
-| React (any meta-framework) | [pinned/react.md](./pinned/react.md) |
-| Vue / Nuxt | [pinned/vue.md](./pinned/vue.md) |
+| React, `langsys-js-react` **0.7.x** | `langsys-typescript`, then `langsys-js-react`'s README and README-SSR |
+| Vue / Nuxt, `langsys-js-vue` **0.3.x** | `langsys-typescript`, then `langsys-js-vue`'s README and README-SSR |
+| React, `langsys-js-react` exactly **0.6.7** | [pinned/react.md](./pinned/react.md), which describes core 0.6.5 |
+| Vue / Nuxt, `langsys-js-vue` exactly **0.2.1** | [pinned/vue.md](./pinned/vue.md), which describes core 0.6.5 |
+| React or Vue, any other version | that package's README for the installed version |
 | Svelte, or plain TypeScript | `langsys-typescript`, then `langsys-svelte` if present |
 | PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.2.2**, 2026-11-09) |
 | Laravel | [pinned/laravel.md](./pinned/laravel.md) — **not** `langsys-php` |
+
+**Never mix the two cores' guidance.** The `langsys-typescript` skill describes core **0.7**;
+the pinned React and Vue guides and their `core-0.6/` rules describe core **0.6.5**. Read for
+the other core, each is wrong in ways that fail silently: locale case, the no-match answer
+from `detectPreferredLocale`, who decides registration, whether `apiUrl` exists. A React 0.7
+app installs `langsys-typescript` through the installer, because the core it resolves ships
+that skill; it is the right one there. `doctor` prints which core each binding runs on.
 
 **A Laravel app is the same trap one language over.** `langsys-php-laravel@1.0.0` constrains
 the core to `^1.3`, so it installs **PHP SDK 1.3.x**, while the `langsys-php` skill describes
@@ -132,4 +147,6 @@ Not every SDK has had a release carrying one yet. Two cases, and only one of the
 
 Every package that ships no skill today has a pinned guide here — React, Vue, Laravel and the
 JS server SDK. So the second case is what a project on some *other* version of one of those
-lands in, and the answer there is the package's README.
+lands in, and the answer there is the package's README. React 0.7 and Vue 0.3 are the common
+case of it: their core ships `langsys-typescript`, so read that for the core and the README for
+the binding's components and hooks.

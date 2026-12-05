@@ -19,7 +19,7 @@ langsys                        this skill — what is true in every language
 ```
 
 **You install the framework package; it brings the core with it.** You do not install both.
-In a React or Vue app, adding the core yourself gives the app two copies of it — see
+In a React or Vue app, adding the core yourself can give the app two copies of it — see
 [sdk-versions.md](./sdk-versions.md), which is the one thing to read before installing
 anything.
 
@@ -27,8 +27,8 @@ anything.
 
 | The text is rendered by | Install | Then read |
 |---|---|---|
-| React, Next.js, Remix | `langsys-js-react` | [pinned/react.md](./pinned/react.md) |
-| Vue, Nuxt | `langsys-js-vue` | [pinned/vue.md](./pinned/vue.md) |
+| React, Next.js, Remix | `langsys-js-react` | `langsys-typescript`, then the package's README (0.7.x); [pinned/react.md](./pinned/react.md) for 0.6.7 |
+| Vue, Nuxt | `langsys-js-vue` | `langsys-typescript`, then the package's README (0.3.x); [pinned/vue.md](./pinned/vue.md) for 0.2.1 |
 | Svelte, SvelteKit | `langsys-js-svelte` | `langsys-svelte`, over `langsys-typescript` |
 | No framework — plain TS/JS, a web component, a Node script | `langsys-js-typescript` | `langsys-typescript` |
 | PHP templates, any framework but Laravel | `langsys/langsys-php` | `langsys-php` |
@@ -36,7 +36,8 @@ anything.
 | A Node server rendering crawler-visible HTML | `langsys-js-server` | [pinned/js-server.md](./pinned/js-server.md) |
 
 If a skill named in the third column is not among your skills, the package has not had a
-release carrying it yet. [sdk-versions.md](./sdk-versions.md) says what to do: a pinned guide
+release carrying it yet. React and Vue have no skill of their own: their core's skill plus the
+package README covers them. [sdk-versions.md](./sdk-versions.md) says what to do: a pinned guide
 if one covers the installed version, otherwise that package's own README.
 
 ## Two renderers means two SDKs

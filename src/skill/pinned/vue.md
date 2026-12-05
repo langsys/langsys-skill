@@ -2,7 +2,7 @@
 
 > **Pinned guide.** Verified against `langsys-js-vue@0.2.1`, which installs base SDK core **0.6.5**.
 > A project on another version reads that package's own README instead —
-> [why](./README.md).
+> [why](./README.md). The latest release, `langsys-js-vue@0.3.0`, is on core 0.7 and is not described here.
 
 `langsys-js-vue@0.2.1` · requires **Vue 3.4+**.
 
