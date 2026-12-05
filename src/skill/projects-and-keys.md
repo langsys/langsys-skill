@@ -65,12 +65,14 @@ depends on the key:
 A reported page is rendered only when all of these hold. Anything else leaves it recorded, not
 registered:
 
-- the project has a website URL set, and the page's host is it or a subdomain of it;
+- the project has a website URL set, and the page is on that domain (any subdomain counts);
 - the project machine-translates new phrases and has at least one target language;
 - the project can pay for at least one word. Without enough credit the page is parked, and
   rendered once there is credit;
-- the page is not behind a login. The render is anonymous, so a login-walled page renders as
-  its login page, registers nothing, and is not tried again for 24 hours;
+- the page loads where it was asked to. A page that answers 401, or redirects to another path
+  or host, is treated as behind a login and not tried again for 24 hours. That includes a
+  harmless redirect, such as `/pricing` to `/en/pricing`, and only the page it landed on is
+  registered. Any other error status keeps it away for 6 hours;
 - the project has not used its 60 renders this hour. A render over that is dropped, and the page
   waits for another visitor's report;
 - the page has not just been rendered for nothing. After three renders in a row that find
@@ -78,10 +80,10 @@ registered:
 
 **A render is one anonymous page load.** It scrolls to the bottom, so content that loads as you
 scroll is registered, but it clicks nothing: text that appears only behind a tab, a menu or a
-dialog is not registered this way. It loads exactly the reported URL, with the browser set to
-US English. A site that picks its language from the browser therefore renders in English, and
-if the key limits discovery to the base language and the base language is not English, that
-render registers nothing.
+dialog is not registered this way. It loads the reported URL, with the browser set to US English.
+A site that picks its language from the browser therefore renders in English, and if the key
+limits discovery to the base language and the base language is not English, that render
+registers nothing.
 
 So the write path for a **public** site can be discovery itself. For anything a visitor reaches
 only after signing in, it is still an allow-listed machine or write grants.
