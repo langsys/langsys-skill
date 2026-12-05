@@ -890,7 +890,9 @@ function bindingCore(name) {
         if (dirname(dir) === dir) break;
     }
     if (!has(name)) return 'core07';
-    const m = String(deps[name]).match(/(\d+)\.(\d+)/);
+    // Only a plain caret, tilde or exact version says which minor installs; a
+    // lower bound (`>=0.6.7`) or a union installs the newest it admits.
+    const m = String(deps[name]).trim().match(/^[\^~=]?v?(\d+)\.(\d+)(\.\d+)?$/);
     return m ? (below([Number(m[1]), Number(m[2])]) ? 'core06' : 'core07') : 'unknown';
 }
 function readJsonSafe(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }

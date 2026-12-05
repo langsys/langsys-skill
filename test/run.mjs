@@ -724,6 +724,12 @@ test('scan: a declared, hoisted or PHP-paired React binding keeps the route its 
         assert.ok(d.some((t) => /^sdk-versions\.md/.test(t)), `an unreadable range asks for a check: ${d}`);
         assert.ok(!d.includes('langsys-typescript') && !d.includes('integrate/react.md') && !d.includes('ssr/nextjs.md'),
             `and guesses neither core: ${d}`);
+
+        // A lower bound installs the newest it admits, so its first number is not the version.
+        writeFileSync(join(unknown, 'package.json'), JSON.stringify({ name: 'fixture',
+            dependencies: { react: '^18.0.0', 'langsys-js-react': '>=0.6.7' } }));
+        const e = scanTracks(unknown);
+        assert.ok(!e.includes('integrate/react.md'), `>=0.6.7 is not read as core 0.6: ${e}`);
     } finally {
         for (const x of [declared, mono, laravel, unknown]) rmSync(x, { recursive: true, force: true });
     }
