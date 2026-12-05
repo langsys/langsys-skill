@@ -29,7 +29,7 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   after three renders that found nothing. `two-languages.md` no longer says client-only content
   on a public page registers from nowhere.
 - React and Vue on core 0.7. `langsys-js-react` 0.7.0 and `langsys-js-vue` 0.3.0 declare
-  `langsys-js-typescript` `^0.7.4` and, installed into empty projects, resolve core 0.7.5. Neither
+  `langsys-js-typescript` `^0.7.4` and, installed into empty projects, resolve core 0.7.6 (0.7.5 before 0.7.6 shipped the same day). Neither
   ships a skill, so `sdk-versions.md` and `choosing-sdks.md` now route them to `langsys-typescript`
   (which the installer copies from the core they resolve) plus the package's README and
   README-SSR. React 0.6.7 and Vue 0.2.1 keep their pinned guides. "Never install the core

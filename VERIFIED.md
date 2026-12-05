@@ -1941,3 +1941,7 @@ Each binding installed from npm into an empty project, `npm ls langsys-js-typesc
 | `name_gender` in an object literal typechecks | react 0.7.0, TypeScript 5 strict | `tsc --noEmit` on `t('{name} joined', 'Inbox', { name, name_gender: 'female' })` |
 | A `Date` inside ICU renders in the runtime's time zone | core 0.7.5 | `2026-03-14T23:30Z` renders `14.03.2026` under `TZ=UTC`, `15.03.2026` under `Pacific/Kiritimati` |
 | Vue 0.3.0 accepts `apiUrl` on `init()` | vue 0.3.0 | Its config inherits core 0.7.5's `iLangsysInitConfig`, which declares `apiUrl`; README documents it |
+
+Re-measured the same day after `langsys-js-typescript@0.7.6` was published: fresh installs of
+`langsys-js-react@0.7.0`, `langsys-js-vue@0.3.0`, `langsys-js-svelte@4.1.0` and the core alone
+all resolve core **0.7.6** (`npm ls`). The ICU measurements above were taken on 0.7.5.

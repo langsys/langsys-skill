@@ -18,10 +18,10 @@ Measured by installing each published binding into an empty project and reading 
 
 | You install | Published | Declares | **Resolves core** |
 |---|---|---|---|
-| `langsys-js-typescript` | 0.7.5 | — | **0.7.5** |
-| `langsys-js-svelte` | 4.1.0 | `^0.7.3` | **0.7.5** |
-| `langsys-js-react` | 0.7.0 | `^0.7.4` | **0.7.5** |
-| `langsys-js-vue` | 0.3.0 | `^0.7.4` | **0.7.5** |
+| `langsys-js-typescript` | 0.7.6 | — | **0.7.6** |
+| `langsys-js-svelte` | 4.1.0 | `^0.7.3` | **0.7.6** |
+| `langsys-js-react` | 0.7.0 | `^0.7.4` | **0.7.6** |
+| `langsys-js-vue` | 0.3.0 | `^0.7.4` | **0.7.6** |
 | `langsys-js-react` | 0.6.7 | `^0.6.5` | **0.6.5** |
 | `langsys-js-vue` | 0.2.1 | `^0.6.5` | **0.6.5** |
 | `langsys-js-svelte` 3.x | 3.6.17 | `^0.6.4` | **0.6.5** |
@@ -60,7 +60,7 @@ loaded. They are separate module instances: two locale subscriptions, two in-mem
 and two registration queues over one project, with neither aware of the other. `useT()` and
 `<Translate>` run on 0.6.5 while anything you import directly runs on 0.7.0. **Nothing
 errors**, and the base language renders correctly throughout. The same split happens on 0.7:
-`langsys-js-react@0.7.0` beside a direct `langsys-js-typescript@0.7.3` nests its own 0.7.5.
+`langsys-js-react@0.7.0` beside a direct `langsys-js-typescript@0.7.3` nests its own, newer 0.7.
 
 So import from `langsys-js-react` / `langsys-js-vue`. The 0.7 bindings' READMEs name one thing
 to import from the core directly (the raw `writeEnabled` signal); if you do, give the direct
