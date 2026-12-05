@@ -870,33 +870,51 @@ const hazardsByRule = new Map();
 for (const h of hazards) bump(hazardsByRule, h.rule);
 
 /**
- * React 0.7 and Vue 0.3 run on core 0.7, which the pinned React/Vue guides and
- * the migrate/ codemod tracks do not describe (they are core 0.6 only). A fresh
- * install gets the 0.7 line, so only a binding already installed below it keeps
- * the pinned route. Matches sdk-versions.md and doctor; without this, scan and
- * doctor gave the same project contradictory routes.
+ * Which core a React or Vue app will run: 'core07', 'core06', or 'unknown'.
+ *
+ * React 0.7 and Vue 0.3 run on core 0.7, which the pinned integrate/ guides and
+ * the migrate/ codemods (core 0.6 only) do not describe. Decided, in order, by:
+ * the installed binding (searching parent node_modules too, since a workspace
+ * hoists it); else the range package.json declares, since `^0.6.7` installs 0.6;
+ * else, with no binding declared at all, a fresh install, which gets 0.7. A
+ * declared range that names no version (workspace:, a git URL) is 'unknown'.
+ * Matches sdk-versions.md and doctor, which must not route the same project
+ * differently.
  */
-const CORE07_FROM = { 'langsys-js-react': '0.7.0', 'langsys-js-vue': '0.3.0' };
-function onCore06Binding(name) {
-    let v;
-    try { v = JSON.parse(readFileSync(join(projectRoot, 'node_modules', name, 'package.json'), 'utf8')).version; }
-    catch { return false; }            // not installed: a fresh install is on core 0.7
-    const [a, b] = String(v).split('.').map(Number);
-    const [x, y] = CORE07_FROM[name].split('.').map(Number);
-    return a < x || (a === x && b < y);
+const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3] };
+function bindingCore(name) {
+    const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
+    for (let dir = projectRoot; ; dir = dirname(dir)) {
+        const inst = readJsonSafe(join(dir, 'node_modules', name, 'package.json'));
+        if (inst?.version) return below(String(inst.version).split('.').map(Number)) ? 'core06' : 'core07';
+        if (dirname(dir) === dir) break;
+    }
+    if (!has(name)) return 'core07';
+    const m = String(deps[name]).match(/(\d+)\.(\d+)/);
+    return m ? (below([Number(m[1]), Number(m[2])]) ? 'core06' : 'core07') : 'unknown';
 }
-const core07Binding = (recommended in CORE07_FROM) && !onCore06Binding(recommended);
+function readJsonSafe(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }
+const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : null;
 
+// Built as before; on core 0.7 only the React/Vue pieces are swapped, so the
+// PHP side of a two-SDK project (composer, Laravel files) keeps its own tracks.
+const JS_SSR_TRACKS = new Set(['ssr/nextjs.md', 'ssr/nuxt.md']);
+const JS_MIGRATE_TRACKS = new Set(['migrate/i18next.md', 'migrate/react-intl.md', 'migrate/vue-i18n.md']);
 const tracks = [];
-if (core07Binding) {
-    tracks.push('langsys-typescript', `${recommended} README`);
-    if (metaFramework?.track) tracks.push(`${recommended} README-SSR`);
-    if (incumbents.length) tracks.push('langsys-typescript migration.md (legacyKeys)');
-} else {
-    if (recommended) tracks.push(`integrate/${framework === 'vanilla' ? 'vanilla-ts' : framework}.md`);
-    if (composer) tracks.push('integrate/php.md');
-    if (metaFramework?.track) tracks.push(metaFramework.track);
-    for (const i of incumbents) if (!tracks.includes(i.track)) tracks.push(i.track);
+if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
+else if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
+else if (recommended) tracks.push(`integrate/${framework === 'vanilla' ? 'vanilla-ts' : framework}.md`);
+if (composer) tracks.push('integrate/php.md');
+if (metaFramework?.track) {
+    if (bindingRoute === 'core07' && JS_SSR_TRACKS.has(metaFramework.track)) tracks.push(`${recommended} README-SSR`);
+    else if (!(bindingRoute === 'unknown' && JS_SSR_TRACKS.has(metaFramework.track))) tracks.push(metaFramework.track);
+}
+for (const i of incumbents) {
+    let t = i.track;
+    if (bindingRoute && bindingRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'migrate/_method.md' && i.dep !== 'laravel'))) {
+        t = bindingRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
+    }
+    if (t && !tracks.includes(t)) tracks.push(t);
 }
 
 const profile = {

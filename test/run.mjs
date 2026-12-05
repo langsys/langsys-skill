@@ -687,6 +687,47 @@ test('scan routes React by the binding it will run: core 0.7 by default, the pin
         for (const d of [fresh, old, vue]) rmSync(d, { recursive: true, force: true });
     }
 });
+
+test('scan: a declared, hoisted or PHP-paired React binding keeps the route its core needs', () => {
+    // Found in review of the first fix: it decided from <app>/node_modules alone,
+    // so a declared ^0.6.7 not yet installed, or one hoisted to a workspace root,
+    // read as a fresh 0.7 install; and it rebuilt the whole track list, dropping
+    // the PHP side of a Laravel + React project and adding a JS SSR README there.
+    const scanTracks = (dir) => JSON.parse(execFileSync('node',
+        [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' })).profile.tracks;
+    const declared = project({ react: '^18.0.0', 'langsys-js-react': '^0.6.7', 'react-i18next': '^14.0.0' }, {});
+    const mono = project({}, {
+        'node_modules/langsys-js-react/package.json': JSON.stringify({ name: 'langsys-js-react', version: '0.6.7' }),
+        'apps/web/package.json': JSON.stringify({ name: 'web', dependencies: { react: '^18.0.0', 'langsys-js-react': '^0.6.7' } }),
+    });
+    const laravel = project({ react: '^18.2.0', '@inertiajs/react': '^1.0.0' }, {
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }),
+        'lang/en/messages.php': "<?php return ['welcome' => 'Welcome'];\n",
+    });
+    const unknown = project({ react: '^18.0.0', next: '^14.0.0', 'langsys-js-react': 'workspace:*' }, {});
+    try {
+        const a = scanTracks(declared);
+        assert.ok(a.includes('integrate/react.md') && a.includes('migrate/i18next.md') && !a.includes('langsys-typescript'),
+            `a declared ^0.6.7 is core 0.6 before install: ${a}`);
+
+        const b = scanTracks(join(mono, 'apps/web'));
+        assert.ok(b.includes('integrate/react.md') && !b.includes('langsys-typescript'),
+            `a binding hoisted to the workspace root is found: ${b}`);
+
+        const c = scanTracks(laravel);
+        assert.ok(c.includes('langsys-typescript'), `the React half is on core 0.7: ${c}`);
+        assert.ok(c.includes('integrate/php.md') && c.includes('ssr/php.md'), `the PHP half keeps its tracks: ${c}`);
+        assert.ok(c.includes('migrate/_method.md'), 'the Laravel translation files keep their migration track');
+        assert.ok(!c.some((t) => /README-SSR/.test(t)), 'a PHP server render is not the JS SSR README');
+
+        const d = scanTracks(unknown);
+        assert.ok(d.some((t) => /^sdk-versions\.md/.test(t)), `an unreadable range asks for a check: ${d}`);
+        assert.ok(!d.includes('langsys-typescript') && !d.includes('integrate/react.md') && !d.includes('ssr/nextjs.md'),
+            `and guesses neither core: ${d}`);
+    } finally {
+        for (const x of [declared, mono, laravel, unknown]) rmSync(x, { recursive: true, force: true });
+    }
+});
 const sitesOf = (j, kind) => j.sites.filter((s) => s.kind === kind);
 
 test('scan: a plain markup string is t(), not a component', () => {
