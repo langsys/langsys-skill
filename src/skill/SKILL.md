@@ -172,9 +172,10 @@ in word-salad, in every locale but yours.
 **6. The server decides whether a session may register**, not the key's type. An answer
 without that decision is read-only, even for a write key; an `ip_write` key writes only from
 an allow-listed address; an app behind a login needs per-user write grants. A read-only
-session reports a page's URL so Langsys can record where untranslated content is — **recording
-is not registering**, and nothing on that list reaches the catalog until a write-enabled
-session renders the page. [projects-and-keys.md](./projects-and-keys.md)
+session reports a page's URL. On an `ip_write` key Langsys then renders that page itself and
+registers it, for a public page of a project that machine-translates and can pay. On a `read`
+key, or behind a login, the URL is only recorded, and nothing reaches the catalog until a
+write-enabled session renders the page. [projects-and-keys.md](./projects-and-keys.md)
 
 **7. Write key in development, read-only or `ip_write` in production.** And match the
 environment-variable prefix to the bundler — the single most common silent misconfiguration.

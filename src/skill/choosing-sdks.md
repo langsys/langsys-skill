@@ -60,7 +60,7 @@ Answer these first; each one changes what gets written.
 | **What is the base locale?** | the language your source phrases are written in. Usually `<html lang>`, an existing i18n config, or ask. Guessing it registers your copy under the wrong language |
 | **Which bundler?** | decides the environment-variable prefix, the single most common silent misconfiguration — [projects-and-keys.md](./projects-and-keys.md) |
 | **Does the app server-render?** | and does it need *crawler-visible* translated body copy, or only a fast first paint? Only the first needs a server-rendering path at all |
-| **Is it behind a login?** | decides how anything ever gets registered — a public site can be visited by an allow-listed machine; a login-walled app needs write grants |
+| **Is it behind a login?** | decides how anything ever gets registered — a public site on an `ip_write` key is registered by Langsys's own renderer after a visitor's miss, or by an allow-listed machine; a login-walled app needs write grants |
 
 `scan` and `doctor` answer the mechanical ones — [tools.md](./tools.md). They do not know the
 base locale, and they cannot tell you which side owns which content.

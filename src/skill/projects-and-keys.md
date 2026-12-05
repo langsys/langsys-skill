@@ -18,7 +18,8 @@ which is why the rules here are not per-language.
 | `ip_write` | Only from an address on the key's allow-list; read-only everywhere else |
 
 `ip_write` is what you ship in a public production site: visitors' browsers read, while your
-own allow-listed machines register.
+own allow-listed machines register, and so does Langsys's own renderer when a visitor's
+session reports a page with untranslated content ([below](#automatic-discovery-a-visitors-miss-can-get-the-page-registered)).
 
 **A write key in production registers whatever your users' browsers encounter**, including
 anything rendered from user data. Combined with a built phrase string, that is unbounded
@@ -47,28 +48,43 @@ On older SDKs — base SDK 0.6.x, which is what the React and Vue bindings insta
 1.x — the key's type is the whole decision, read once from the validation response. See
 [sdk-versions.md](./sdk-versions.md) for which applies here.
 
-### Reporting a page is not registering it
+### Automatic discovery: a visitor's miss can get the page registered
 
-A session that cannot write still tells Langsys **where** untranslated content is, never what
-it says: on a miss it reports the page's URL and nothing else, and Langsys records it.
+A browser session that cannot write still tells Langsys **where** untranslated content is,
+never what it says. On a miss it reports the page's URL and nothing else. What happens next
+depends on the key:
 
-**A recorded URL is a list of pages known to hold untranslated content.** It tells you where
-to look. Nothing on that list registers by itself.
+- **`ip_write` key: Langsys registers the page itself.** It loads the reported page as an
+  anonymous visitor from its own fixed addresses, which every `ip_write` key trusts in addition
+  to its own allow-list. The page's own SDK, running in that render, is write-enabled and
+  registers what it renders. So a public site on an `ip_write` key gets its content registered
+  from ordinary visits, with no allow-listed machine of yours involved.
+- **`read` key: nothing registers.** The render could not write, so Langsys records the URL and
+  does not render it.
 
-Content reaches the catalog only when a **write-enabled session renders the page**. In
-practice that is one of:
+A reported page is rendered only when all of these hold. Anything else leaves it recorded, not
+registered:
 
-- an allow-listed machine using an `ip_write` key — a staging pass, a crawl, a developer with
-  the app open;
-- a signed-in user whose session carries a write grant.
+- the page's host matches the project's website URL;
+- the project machine-translates new phrases and has at least one target language;
+- the project can pay for at least one word. Without enough credit the page is parked, and
+  rendered once there is credit;
+- the page is not behind a login. The render is anonymous, so a login-walled page registers
+  nothing and Langsys backs off from it.
 
-So an integration whose only write path is "a visitor hits the page" registers nothing, and
-the reported pages stay reported. Decide which of the two routes above the project uses, and
-say so in the plan.
+So the write path for a **public** site can be discovery itself. For anything a visitor reaches
+only after signing in, it is still an allow-listed machine or write grants.
 
-Reporting is gated on the key's own discovery policy. Tracking parameters are stripped first,
-and a URL carrying a credential-shaped parameter is never reported at all. A session that
-**can** write registers and never reports. Nothing is reported from a server render.
+Only a browser SDK on base SDK **0.7+** reports. Base SDK 0.6.x never reports, and nothing is
+reported from a server render, so a PHP-rendered page is never discovered this way. Reporting
+is also gated on the key's own discovery policy (on by default for a new key). Tracking
+parameters are stripped first, a URL carrying a credential-shaped parameter is never reported,
+and each page is reported at most once per session, 5 to 30 seconds after its first miss. A
+session that **can** write registers and never reports.
+
+What a discovery render registers is new content like any other: the project machine
+translates it, and that is charged. A render happens only because the project is set to do
+exactly that.
 
 ---
 
@@ -104,6 +120,7 @@ Phrases are not appearing in the Translation Manager
 │     │                                logged outside debug, so look for it in production
 │     └─ no warning ─────────────────  a read key. Expected. Nothing will register, and
 │                                      the recorded URLs need a write-enabled visit
+│                                      (an ip_write key would let discovery do it)
 │
 ├─ The write answer is TRUE
 │  ├─ Does the framework need a build step?  Svelte's langsysPreprocess() is the live
@@ -112,8 +129,10 @@ Phrases are not appearing in the Translation Manager
 │  └─ otherwise ────────────────────▶ not a capability problem. Go to verify.md and
 │                                     inspect the registered phrase set
 │
-└─ Is anything visiting write-enabled at all?  a read-only session only reports, and a
-                                      recorded URL registers nothing by itself
+└─ Is anything visiting write-enabled at all?  a read-only session only reports. On an
+                                      ip_write key Langsys then renders a public page
+                                      itself, if the project translates new phrases and
+                                      can pay; otherwise the URL stays recorded
 ```
 
 Order matters: every row below a failing row will look broken for the row above's reason.
@@ -201,4 +220,5 @@ one that has already expired. The app fetches one at runtime from your own backe
 - [ ] `.env` gitignored, `.env.example` committed
 - [ ] No key literal anywhere in source
 - [ ] No write grant in `.env` or any build-time config
-- [ ] The project has a decided write path: an allow-listed machine, or grants for signed-in users
+- [ ] The project has a decided write path: discovery on an `ip_write` key for public pages, an
+  allow-listed machine, or grants for signed-in users

@@ -131,7 +131,9 @@ run of the new code registers the new-category items as new content, and that in
 local run with a write key. Whatever it registers has been machine translated and charged by the
 time you move. The move then lands on that item and brings the old translations over, keeping a
 person's translation already there. So move **as soon as the new code runs anywhere
-write-enabled**, or run it read-only until you have moved.
+write-enabled**, or run it read-only until you have moved. On an `ip_write` key "read-only"
+includes production: a visitor's miss on the new category gets the page rendered and
+registered by Langsys soon after ([automatic discovery](./projects-and-keys.md#automatic-discovery-a-visitors-miss-can-get-the-page-registered)).
 
 ### Checking that a move worked
 

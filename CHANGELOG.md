@@ -11,6 +11,20 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 > consumers to update. `drift-guard` checks that every released tag has a section
 > here.
 
+## Unreleased
+
+- `projects-and-keys.md`: automatic discovery. A read-only browser session reports a page with
+  untranslated content, and on an `ip_write` key Langsys renders that page from its own trusted
+  addresses, so the page's SDK registers it. That page used to say a report registers nothing
+  by itself. Conditions: the host matches the project's website URL, the project
+  machine-translates new phrases into at least one language, it can pay (otherwise the page is
+  parked), and the page is not behind a login. Only base SDK 0.7+ in a browser reports. Checked
+  in the API code that production runs (a5add2c4: `ContentDiscoveryHintService`,
+  `ApiKey::allowsWriteFromRenderer`), with the renderer configured in production, and in the
+  published `langsys-js-typescript` 0.7.4 (hint queue, 5–30 s delay, `auto_discovery`).
+  `SKILL.md` rule 6, `choosing-sdks.md` and `categories.md` (a visitor's miss can register a
+  moved phrase as new content on an `ip_write` key) follow.
+
 ## 0.3.5 - 2026-11-24
 
 - `install.mjs` (`--host=gemini`): Gemini CLI and Antigravity now get progressive-disclosure
