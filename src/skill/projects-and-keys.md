@@ -55,8 +55,8 @@ never what it says. On a miss it reports the page's URL and nothing else. What h
 depends on the key:
 
 - **`ip_write` key: Langsys registers the page itself.** It loads the reported page as an
-  anonymous visitor from its own fixed addresses, which every `ip_write` key trusts in addition
-  to its own allow-list. The page's own SDK, running in that render, is write-enabled and
+  anonymous visitor from its own fixed addresses, which every project's `ip_write` key trusts in
+  addition to its own allow-list. The page's own SDK, running in that render, is write-enabled and
   registers what it renders. So a public site on an `ip_write` key gets its content registered
   from ordinary visits, with no allow-listed machine of yours involved.
 - **`read` key: nothing registers.** The render could not write, so Langsys records the URL and
@@ -65,12 +65,23 @@ depends on the key:
 A reported page is rendered only when all of these hold. Anything else leaves it recorded, not
 registered:
 
-- the page's host matches the project's website URL;
+- the project has a website URL set, and the page's host is it or a subdomain of it;
 - the project machine-translates new phrases and has at least one target language;
 - the project can pay for at least one word. Without enough credit the page is parked, and
   rendered once there is credit;
-- the page is not behind a login. The render is anonymous, so a login-walled page registers
-  nothing and Langsys backs off from it.
+- the page is not behind a login. The render is anonymous, so a login-walled page renders as
+  its login page, registers nothing, and is not tried again for 24 hours;
+- the project has not used its 60 renders this hour. A render over that is dropped, and the page
+  waits for another visitor's report;
+- the page has not just been rendered for nothing. After three renders in a row that find
+  nothing new, it is left alone for 6 hours.
+
+**A render is one anonymous page load.** It scrolls to the bottom, so content that loads as you
+scroll is registered, but it clicks nothing: text that appears only behind a tab, a menu or a
+dialog is not registered this way. It loads exactly the reported URL, with the browser set to
+US English. A site that picks its language from the browser therefore renders in English, and
+if the key limits discovery to the base language and the base language is not English, that
+render registers nothing.
 
 So the write path for a **public** site can be discovery itself. For anything a visitor reaches
 only after signing in, it is still an allow-listed machine or write grants.
@@ -79,7 +90,9 @@ Only a browser SDK on base SDK **0.7+** reports. Base SDK 0.6.x never reports, a
 reported from a server render, so a PHP-rendered page is never discovered this way. Reporting
 is also gated on the key's own discovery policy (on by default for a new key). Tracking
 parameters are stripped first, a URL carrying a credential-shaped parameter is never reported,
-and each page is reported at most once per session, 5 to 30 seconds after its first miss. A
+and each page is reported once per browser tab (kept in `sessionStorage`), 5 to 30 seconds
+after its first miss, and only if the missing text is still missing then. A key that limits
+discovery to the base language reports only from sessions showing the base language. A
 session that **can** write registers and never reports.
 
 What a discovery render registers is new content like any other: the project machine

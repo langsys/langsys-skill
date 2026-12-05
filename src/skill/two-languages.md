@@ -127,12 +127,13 @@ on the other — which is usually what you want. A typical production setup:
 | Side | Key | Registers |
 |---|---|---|
 | PHP backend, on your own servers | `ip_write`, servers allow-listed | yes |
-| Public frontend in visitors' browsers | `read` or the same `ip_write` | no |
+| Public frontend in visitors' browsers | the same `ip_write` | not directly: a visitor's miss gets the page rendered and registered by Langsys |
 
-That arrangement registers server-rendered content from the server and leaves client-only
-content to be registered from an allow-listed machine or a grant-carrying session — see
-[projects-and-keys.md](./projects-and-keys.md). Content that only ever renders in an anonymous
-visitor's browser registers from nowhere, and that is the gap to plan around.
+That arrangement registers server-rendered content from the server, and client-only content on
+public pages through [automatic discovery](./projects-and-keys.md#automatic-discovery-a-visitors-miss-can-get-the-page-registered).
+With a `read` key on the frontend, client-only content registers only from an allow-listed
+machine or a grant-carrying session. Either way, client-only content that appears only after a
+click or behind a login is the gap to plan around.
 
 ## Checklist
 

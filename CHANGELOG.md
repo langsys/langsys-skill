@@ -24,6 +24,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   published `langsys-js-typescript` 0.7.4 (hint queue, 5–30 s delay, `auto_discovery`).
   `SKILL.md` rule 6, `choosing-sdks.md` and `categories.md` (a visitor's miss can register a
   moved phrase as new content on an `ip_write` key) follow.
+  The section also says what a render does: one anonymous page load in US English that scrolls
+  but clicks nothing, 60 renders an hour per project, 24 hours off after a login wall, 6 hours off
+  after three renders that found nothing. `two-languages.md` no longer says client-only content
+  on a public page registers from nowhere.
 
 ## 0.3.5 - 2026-11-24
 
