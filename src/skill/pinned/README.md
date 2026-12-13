@@ -37,11 +37,11 @@ that is confidently stale.
 their range cannot reach 0.7 — see [../sdk-versions.md](../sdk-versions.md). So the core rules
 they need are the 0.6.x ones, and they live in `core-0.6/`.
 
-`langsys-js-react` 0.7 and `langsys-js-vue` 0.3 install core 0.7. They are not served from this
+`langsys-js-react` 0.7 and 1.x and `langsys-js-vue` 0.3 and 1.x install core 0.7 or 1.x. They are not served from this
 folder: read the `langsys-typescript` core skill, then the package's README.
 
-**Do not read `core-0.6/` for a project on core 0.7** (Svelte 4, plain TypeScript, React 0.7,
-Vue 0.3), and do not read the `langsys-typescript` core skill for a React 0.6 or Vue 0.2
+**Do not read `core-0.6/` for a project on core 0.7 or 1.x** (Svelte 4, plain TypeScript, React
+0.7 and 1.x, Vue 0.3 and 1.x), and do not read the `langsys-typescript` core skill for a React 0.6 or Vue 0.2
 project. Both substitutions are wrong, and wrong quietly.
 
 ## What left this folder, and where it went

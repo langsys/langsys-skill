@@ -108,7 +108,7 @@ The rule leaves two gaps, and each has its own answer:
 - **Gender forms need the gender passed.** In a language with grammatical gender, Langsys can
   turn `{name}` into `{name_gender, select, …}` in the translation. Pass `name_gender`
   (`female`, `male`) beside `name`. `langsys-js-typescript` ≥ 0.7 (and so `langsys-js-svelte`
-  4.x, `langsys-js-react` 0.7 and `langsys-js-vue` 0.3) and `langsys/langsys-php` 2.x accept it
+  4.x, `langsys-js-react` 0.7+ and `langsys-js-vue` 0.3+, 1.x included) and `langsys/langsys-php` 2.x accept it
   in any call. Core 0.6, which `langsys-js-react` 0.6.x, `langsys-js-vue` 0.2.x and
   `langsys-js-svelte` 3.x run on, types `t()`'s params from the phrase as written, so an object
   literal carrying `name_gender` is a type error. Its runtime uses the param all the same. Pass

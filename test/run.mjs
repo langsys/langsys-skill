@@ -2320,8 +2320,8 @@ test('tree: the payload keeps React and Vue on one core, and routes them by the 
     assert.match(txt, /keep one copy of the core/i);
     assert.match(txt, /separate module instances/i);
     assert.match(txt, /deduped/, 'must say how to check for one copy');
-    assert.match(txt, /`langsys-js-react` \*\*0\.7\.x\*\* \| `langsys-typescript`/,
-        'React 0.7 must be routed to the core skill');
+    assert.match(txt, /`langsys-js-react` \*\*0\.7\.x or 1\.x\*\* \| `langsys-typescript`/,
+        'React 0.7 and 1.x must be routed to the core skill');
     assert.match(txt, /exactly \*\*0\.6\.7\*\* \| \[pinned\/react\.md\]/,
         'React 0.6.7 must stay on its pinned guide');
     assert.match(txt, /Never mix the two cores' guidance/);

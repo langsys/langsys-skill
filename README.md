@@ -69,8 +69,8 @@ Entirely optional. If you already have a project ID and key, the skill never ask
 | `langsys-js-typescript` | Vanilla TS/JS, Node, custom bindings | its own `langsys-typescript` skill |
 | `langsys-js-svelte` | Svelte 5, SvelteKit 2.10+ | its own `langsys-svelte` skill |
 | `langsys/langsys-php` | PHP 7.4+, server-rendered pages | its own `langsys-php` skill |
-| `langsys-js-react` | React 18+, Next.js (App + Pages Router), Remix, Vite | 0.7.x: `langsys-typescript` plus its README; **pinned here** — `0.6.7` |
-| `langsys-js-vue` | Vue 3.4+, Nuxt, Vite | 0.3.x: `langsys-typescript` plus its README; **pinned here** — `0.2.1` |
+| `langsys-js-react` | React 18+, Next.js (App + Pages Router), Remix, Vite | 0.7.x and 1.x: `langsys-typescript` plus its README; **pinned here** — `0.6.7` |
+| `langsys-js-vue` | Vue 3.4+, Nuxt, Vite | 0.3.x and 1.x: `langsys-typescript` plus its README; **pinned here** — `0.2.1` |
 | `langsys/langsys-php-laravel` | Laravel 10–12 | **pinned here** — `1.0.0` |
 | `langsys-js-server` | Node / Deno / Bun / Workers — **translated HTML on the server**, for crawler-visible copy | **pinned here** — `0.1.0` |
 
@@ -78,7 +78,7 @@ A skill that ships in its own package always wins over a pinned guide here. Unti
 the pinned guide applies at its stated version and nowhere else.
 
 Migrating? Dedicated tracks for **i18next / react-i18next**, **react-intl / FormatJS**, and
-**vue-i18n** — the codemod route, for the bindings on core 0.6.x (React 0.6, Vue 0.2). On core 0.7 the TypeScript
+**vue-i18n** — the codemod route, for the bindings on core 0.6.x (React 0.6, Vue 0.2). On core 0.7 and 1.x the TypeScript
 core skill's `legacyKeys` path replaces them.
 
 ## What it gets right

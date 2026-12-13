@@ -186,7 +186,7 @@ Record<string, unknown>. The narrower type compiles against both 0.4.x and 0.5.0
     // init() and leaves the SDK permanently inert if it runs after. But
     // React 0.6 and Vue 0.2 pin `^0.6.5`, which on a 0.x version caps below
     // 0.7, so in those apps the field is still silently dropped. React 0.7 and
-    // Vue 0.3 declare `^0.7.4`, so there it is correct.
+    // 1.x and Vue 0.3 and 1.x declare `^0.7.4` or `^1.7.9`, so there it is correct.
     //
     // So the same line is correct on core 0.7 and a silent misconfiguration on
     // core 0.6, and nothing in the source
@@ -201,11 +201,12 @@ source does not say. Check it:
 
   npm ls langsys-js-typescript
 
-  core >= 0.7   apiUrl is correct, and preferred over setBaseUrl()
+  core >= 0.7   apiUrl is correct, and preferred over setBaseUrl(). 1.x included
   core 0.6.x    apiUrl is NOT a field. It is dropped with no error and the SDK
                 keeps talking to production. langsys-js-react 0.6 and
                 langsys-js-vue 0.2 pin ^0.6.5, which cannot accept 0.7, so this
-                is their case. React 0.7 and Vue 0.3 are on core 0.7.
+                is their case. React 0.7+ and Vue 0.3+ (1.x included) are on
+                core 0.7 or later.
 
 Below 0.7, use the setter instead, and mind the ordering — it must run BEFORE
 init(), or init() has already authorized against the default host:

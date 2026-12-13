@@ -29,7 +29,7 @@ catalog growth driven by production traffic, in shared state, permanently.
 
 ## The key is not the whole answer
 
-On current SDKs — base SDK **0.7+** and PHP SDK **2.0+** — **the server decides whether a
+On current SDKs — base SDK **0.7+** (1.x included) and PHP SDK **2.0+** — **the server decides whether a
 session may register, per session.** It answers when init authorizes and again with every
 catalog it serves, so a session follows a change without re-initializing.
 
@@ -89,7 +89,7 @@ So the write path for a **public** site can be discovery itself. For anything a 
 only after signing in, it is still an allow-listed machine or write grants.
 
 Only a browser SDK on base SDK **0.7+** reports, which includes `langsys-js-react` 0.7 and
-`langsys-js-vue` 0.3. Base SDK 0.6.x never reports, and nothing is
+`langsys-js-vue` 0.3 and later, 1.x included. Base SDK 0.6.x never reports, and nothing is
 reported from a server render, so a PHP-rendered page is never discovered this way. Reporting
 is also gated on the key's own discovery policy (on by default for a new key). Tracking
 parameters are stripped first, a URL carrying a credential-shaped parameter is never reported,

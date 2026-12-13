@@ -2,7 +2,7 @@
 
 > **Pinned guide.** Goes with [vue.md](./vue.md): `langsys-js-vue@0.2.1`, base SDK core **0.6.5**.
 > A project on another version reads that package's own README instead —
-> [why](./README.md). The latest release, `langsys-js-vue@0.3.0`, is on core 0.7: read its README-SSR.
+> [why](./README.md). The latest release, `langsys-js-vue@1.3.3`, is on core 1.7.9: read its README-SSR.
 
 
 > ### ⛔ Don't seed the catalog store during SSR here — unsafe in practice

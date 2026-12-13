@@ -138,7 +138,7 @@ click or behind a login is the gap to plan around.
 ## Checklist
 
 - [ ] The two md5 commands above agree
-- [ ] Both SDKs are on versions whose text rules match (PHP 2.0+ with base SDK 0.7+)
+- [ ] Both SDKs are on versions whose text rules match (PHP 2.0+ with base SDK 0.7+, which includes 1.x)
 - [ ] One owner per piece of content, written down
 - [ ] Server-translated pages are stamped resolved before any browser SDK walks them
 - [ ] `data-ls-*` in new HTML; `data-langsys-*` if anything is still on PHP 1.x

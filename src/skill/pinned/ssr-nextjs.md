@@ -2,7 +2,7 @@
 
 > **Pinned guide.** Goes with [react.md](./react.md): `langsys-js-react@0.6.7`, base SDK core **0.6.5**.
 > A project on another version reads that package's own README instead —
-> [why](./README.md). The latest release, `langsys-js-react@0.7.0`, is on core 0.7: read its README-SSR.
+> [why](./README.md). The latest release, `langsys-js-react@1.7.1`, is on core 1.7.9: read its README-SSR.
 
 
 > ### ⛔ Do NOT seed the catalog store during SSR here — three separate verdicts

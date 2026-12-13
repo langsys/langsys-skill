@@ -27,7 +27,7 @@ anything.
 
 | The text is rendered by | Install | Then read |
 |---|---|---|
-| React, Next.js, Remix | `langsys-js-react` | `langsys-typescript`, then the package's README (0.7.x); [pinned/react.md](./pinned/react.md) for 0.6.7 |
+| React, Next.js, Remix | `langsys-js-react` | `langsys-typescript`, then the package's README (0.7.x and 1.x); [pinned/react.md](./pinned/react.md) for 0.6.7 |
 | Vue, Nuxt | `langsys-js-vue` | `langsys-typescript`, then the package's README (0.3.x); [pinned/vue.md](./pinned/vue.md) for 0.2.1 |
 | Svelte, SvelteKit | `langsys-js-svelte` | `langsys-svelte`, over `langsys-typescript` |
 | No framework — plain TS/JS, a web component, a Node script | `langsys-js-typescript` | `langsys-typescript` |

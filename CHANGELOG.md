@@ -66,6 +66,14 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   (core `^1.7.9`) beside a direct `^0.7.x` core used to be told to drop the core, because the
   check compared minors; it is now told to give the direct dependency the binding's range. A
   direct core newer than the binding accepts still has to go, or the binding has to move up.
+- The SDKs moved to 1.x on 2026-12-12: core `langsys-js-typescript` 1.7.9, `langsys-js-react`
+  1.7.1, `langsys-js-vue` 1.3.3 and `langsys-js-svelte` 4.2.1, each binding on core `^1.7.9`.
+  `sdk-versions.md` re-measured: fresh installs resolve 1.7.9, while React 0.7.0, Vue 0.3.x and
+  Svelte 4.1/4.2.0 stay on core 0.7.8, which a caret cannot move to 1.x. An app that added the
+  core directly as `^0.7.x` nests two cores after upgrading the binding, and the installer then
+  copies the direct copy's `langsys-typescript` skill; move the range to `^1.7.9`. Routing,
+  pinned banners, the migrate guides, `projects-and-keys.md`, the README and the `apiUrl` lint
+  note say "0.7 and 1.x" where they said "0.7". langsys-php latest is 2.3.1.
 
 ## 0.3.5 - 2026-11-24
 

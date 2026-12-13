@@ -14,26 +14,34 @@ wrong often enough to check every time.
 ## 1. The core a binding brings
 
 Measured by installing each published binding into an empty project and reading the resolved
-`langsys-js-typescript/package.json` (2026-12-05):
+`langsys-js-typescript/package.json` (2026-12-12). The SDKs moved to 1.x on 2026-12-12: the core
+went from 0.7.8 to **1.7.9**, keeping its patch line, and each binding's next release moved with
+it.
 
 | You install | Published | Declares | **Resolves core** |
 |---|---|---|---|
-| `langsys-js-typescript` | 0.7.6 | — | **0.7.6** |
-| `langsys-js-svelte` | 4.1.0 | `^0.7.3` | **0.7.6** |
-| `langsys-js-react` | 0.7.0 | `^0.7.4` | **0.7.6** |
-| `langsys-js-vue` | 0.3.0 | `^0.7.4` | **0.7.6** |
+| `langsys-js-typescript` | 1.7.9 | — | **1.7.9** |
+| `langsys-js-svelte` | 4.2.1 | `^1.7.9` | **1.7.9** |
+| `langsys-js-react` | 1.7.1 | `^1.7.9` | **1.7.9** |
+| `langsys-js-vue` | 1.3.3 | `^1.7.9` | **1.7.9** |
+| `langsys-js-svelte` | 4.1.0, 4.2.0 | `^0.7.3`, `^0.7.4` | **0.7.8** |
+| `langsys-js-react` | 0.7.0 | `^0.7.4` | **0.7.8** |
+| `langsys-js-vue` | 0.3.0 to 0.3.2 | `^0.7.4` | **0.7.8** |
 | `langsys-js-react` | 0.6.7 | `^0.6.5` | **0.6.5** |
 | `langsys-js-vue` | 0.2.1 | `^0.6.5` | **0.6.5** |
 | `langsys-js-svelte` 3.x | 3.6.17 | `^0.6.4` | **0.6.5** |
 
-**A caret on a `0.x` version pins the minor.** `^0.6.5` means `>=0.6.5 <0.7.0`, so an app on
-`langsys-js-react` 0.6.x or `langsys-js-vue` 0.2.x is on core **0.6.5**, and `npm update` will
-not move it. Only upgrading the binding to `langsys-js-react` 0.7 or `langsys-js-vue` 0.3 does.
-A lockfile can also hold a core older than a fresh install gets: Svelte 4.1.0's `^0.7.3`
-admits 0.7.3, which lacks 0.7.4's number formatting.
+**A caret on a `0.x` version pins the minor, and on 1.x the major.** `^0.6.5` means `>=0.6.5
+<0.7.0` and `^0.7.4` means `>=0.7.4 <0.8.0`, so `npm update` never takes an app from 0.6 to 0.7,
+or from 0.7 to 1.x. An app on `langsys-js-react` 0.7.0, `langsys-js-vue` 0.3.x or
+`langsys-js-svelte` 4.1/4.2.0 stays on core **0.7.8** until the binding is upgraded to React
+1.7.1, Vue 1.3.3 or Svelte 4.2.1. What 0.7.8 lacks matters: a number passed as text to a phrase
+the server made a plural renders `NaN` below 1.7.9 ([SKILL.md](./SKILL.md) rule 2). A lockfile
+can also hold a core older than a fresh install gets: Svelte 4.1.0's `^0.7.3` admits 0.7.3,
+which lacks 0.7.4's number formatting.
 
-**Do not read a binding's own version as a core version.** `langsys-js-react@0.7.0` and
-`langsys-js-svelte@4.1.0` tell you nothing about the core underneath. Only the resolved
+**Do not read a binding's own version as a core version.** `langsys-js-react@1.7.1` and
+`langsys-js-svelte@4.2.1` tell you nothing about the core underneath. Only the resolved
 dependency does:
 
 ```bash
@@ -61,8 +69,10 @@ and two registration queues over one project, with neither aware of the other. `
 `<Translate>` run on 0.6.5 while anything you import directly runs on 0.7.0. **Nothing
 errors**, and the base language renders correctly throughout. The same split happens on 0.7:
 `langsys-js-react@0.7.0` beside a direct `langsys-js-typescript@0.7.3` nests its own, newer 0.7.
+It is now the common case: an app that added the core directly as `^0.7.x` and upgrades to
+`langsys-js-react@1.7.1` nests 1.7.9 over its own 0.7.8. Move the direct range to `^1.7.9`.
 
-So import from `langsys-js-react` / `langsys-js-vue`. The 0.7 bindings' READMEs name one thing
+So import from `langsys-js-react` / `langsys-js-vue`. The 0.7 and later bindings' READMEs name one thing
 to import from the core directly (the raw `writeEnabled` signal); if you do, give the direct
 dependency a range the binding's own accepts, and check that `npm ls langsys-js-typescript`
 shows a single version (`deduped`). On a 0.6 binding no direct 0.7 dependency can meet its
@@ -75,21 +85,24 @@ version, because that decides the core:
 
 | App | Read |
 |---|---|
-| React, `langsys-js-react` **0.7.x** | `langsys-typescript`, then `langsys-js-react`'s README and README-SSR |
-| Vue / Nuxt, `langsys-js-vue` **0.3.x** | `langsys-typescript`, then `langsys-js-vue`'s README and README-SSR |
+| React, `langsys-js-react` **0.7.x or 1.x** | `langsys-typescript`, then `langsys-js-react`'s README and README-SSR |
+| Vue / Nuxt, `langsys-js-vue` **0.3.x or 1.x** | `langsys-typescript`, then `langsys-js-vue`'s README and README-SSR |
 | React, `langsys-js-react` exactly **0.6.7** | [pinned/react.md](./pinned/react.md), which describes core 0.6.5 |
 | Vue / Nuxt, `langsys-js-vue` exactly **0.2.1** | [pinned/vue.md](./pinned/vue.md), which describes core 0.6.5 |
 | React or Vue, any other version | that package's README for the installed version |
 | Svelte, or plain TypeScript | `langsys-typescript`, then `langsys-svelte` if present |
-| PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.2.2**, 2026-11-09) |
+| PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.3.1**, 2026-12-08) |
 | Laravel | [pinned/laravel.md](./pinned/laravel.md) — **not** `langsys-php` |
 
-**Never mix the two cores' guidance.** The `langsys-typescript` skill describes core **0.7**;
+**Never mix the two cores' guidance.** The `langsys-typescript` skill describes core **0.7 and
+1.x**, the version in its frontmatter;
 the pinned React and Vue guides and their `core-0.6/` rules describe core **0.6.5**. Read for
 the other core, each is wrong in ways that fail silently: locale case, the no-match answer
 from `detectPreferredLocale`, who decides registration, whether `apiUrl` exists. A React 0.7
 app installs `langsys-typescript` through the installer, because the core it resolves ships
 that skill; it is the right one there. `doctor` prints which core each binding runs on.
+The installer copies the skill of the core at the top of `node_modules`, so in a two-core app it
+is the direct copy's, not the binding's: one more reason to keep one copy.
 
 **A Laravel app is the same trap one language over.** `langsys-php-laravel@1.0.0` constrains
 the core to `^1.3`, so it installs **PHP SDK 1.3.x**, while the `langsys-php` skill describes

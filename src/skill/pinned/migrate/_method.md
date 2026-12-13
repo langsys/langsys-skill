@@ -1,6 +1,6 @@
 # Migration methodology
 
-> **Pinned guide.** The codemod route, for base SDK core **0.6.x** only. On core 0.7 the `langsys-typescript` skill's `legacyKeys` path replaces this.
+> **Pinned guide.** The codemod route, for base SDK core **0.6.x** only. On core 0.7 and 1.x the `langsys-typescript` skill's `legacyKeys` path replaces this.
 > A project on another version reads that package's own README instead —
 > [why](../README.md).
 
