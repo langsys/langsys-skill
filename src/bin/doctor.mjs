@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve, dirname } from 'node:path';
 import { execSync } from 'node:child_process';
 import { discoverSkills } from './lib/discover-skills.mjs';
+import { jsFramework } from './lib/js-framework.mjs';
 import { homedir } from 'node:os';
 
 const root = resolve(process.argv[2] ?? process.cwd());
@@ -184,8 +185,9 @@ const PINNED_CORE_PACKAGES = new Set(['langsys-js-react', 'langsys-js-vue']);
     }
 }
 
-const framework =
-    has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte' : pkg ? 'vanilla' : null;
+// The same rule as scan: a package.json of build tools beside composer.json is
+// not a JS SDK (lib/js-framework.mjs).
+const framework = jsFramework(deps, { hasPackageJson: Boolean(pkg), hasComposer: Boolean(composer) });
 
 const expected = {
     react: 'langsys-js-react',
@@ -194,7 +196,7 @@ const expected = {
     vanilla: 'langsys-js-typescript',
 }[framework];
 
-if (bindings.length === 0 && pkg) {
+if (bindings.length === 0 && pkg && framework) {
     info('No Langsys SDK installed yet', expected ? `Expected for this project: ${expected}` : '');
 } else if (expected && !bindings.includes(expected) && !bindings.includes('langsys-js-typescript')) {
     warn(`Installed binding may not match the framework`, `Found ${bindings.join(', ')}; expected ${expected}`);

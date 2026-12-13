@@ -775,6 +775,35 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
     }
 });
 
+test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', () => {
+    // scan learned the build-tooling rule first; doctor kept telling the same
+    // project to install langsys-js-typescript. They share lib/js-framework.mjs now.
+    const dir = project({ vite: '^5.0.0', 'laravel-vite-plugin': '^1.0.0', axios: '^1.6.0' }, {
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }) });
+    const home = mkdtempSync(join(tmpdir(), 'langsys-home-'));
+    try {
+        let out;
+        try {
+            out = execFileSync('node', [join(root, 'src/bin/doctor.mjs'), dir],
+                { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (e) { out = String(e.stdout); }
+        assert.ok(!/langsys-js-typescript/.test(out), `doctor sends a stock Laravel app to the JS SDK:\n${out}`);
+        const scanned = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' }));
+        assert.equal(scanned.profile.framework, null);
+        // NEGATIVE: with i18next in it, JavaScript renders text, in both tools.
+        writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'f', dependencies: { vite: '^5.0.0', i18next: '^23.0.0' } }));
+        let out2;
+        try {
+            out2 = execFileSync('node', [join(root, 'src/bin/doctor.mjs'), dir],
+                { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (e) { out2 = String(e.stdout); }
+        assert.match(out2, /Expected for this project: langsys-js-typescript/);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+        rmSync(home, { recursive: true, force: true });
+    }
+});
+
 test('scan routes the 1.x bindings like 0.7: installed, declared, and Vue 1.x', () => {
     // The 2026-12-12 renumbering made React 1.7.1 and Vue 1.3.3. A check written
     // as "minor below 7" would send major 1 to the core-0.6 tracks.

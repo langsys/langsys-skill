@@ -33,7 +33,9 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   Beside a `composer.json`, a `package.json` with no UI framework is build tooling (every
   `laravel new` app ships one for Vite and axios), not a plain TypeScript project, unless it
   declares `langsys-js-typescript` or a JS i18n library (i18next, react-intl, vue-i18n, …): then
-  JavaScript renders text, and its strings move through the core skill's `migration.md`. An empty
+  JavaScript renders text, and on core 0.7 or 1.x its strings move through the core skill's
+  `migration.md`. `doctor` applies the same rule (one shared function), so the two no longer
+  disagree on a stock Laravel app. An empty
   project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
   `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.

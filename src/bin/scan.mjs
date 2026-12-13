@@ -26,6 +26,7 @@
 
 import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { jsFramework } from './lib/js-framework.mjs';
 import { join, extname, relative, resolve, dirname } from 'node:path';
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -576,16 +577,8 @@ const deps = pkg ? { ...pkg.dependencies, ...pkg.devDependencies } : {};
 const phpDeps = composer ? { ...composer.require, ...composer['require-dev'] } : {};
 const has = (n) => Object.prototype.hasOwnProperty.call(deps, n);
 
-// Beside a composer.json, a package.json with no UI framework is build tooling:
-// every `laravel new` app ships one for Vite and axios. Calling that a plain
-// TypeScript project made a PHP app read the JS core skill and skipped every
-// Laravel route. It is a second SDK when JavaScript renders text: it declares
-// the core, or a JS i18n library (whose strings move to the JS SDK, not PHP).
-const JS_I18N = ['i18next', 'react-i18next', 'react-intl', 'vue-i18n', 'next-intl', 'svelte-i18n', '@inlang/paraglide-js'];
-const rendersInJs = has('langsys-js-typescript') || JS_I18N.some(has) || Object.keys(deps).some((d) => d.startsWith('@formatjs/'));
-const framework =
-    has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte'
-    : pkg && (!composer || rendersInJs) ? 'vanilla' : null;
+// Build tooling beside composer.json is not a JS SDK: see lib/js-framework.mjs.
+const framework = jsFramework(deps, { hasPackageJson: Boolean(pkg), hasComposer: Boolean(composer) });
 
 const metaFramework =
     has('next') ? { name: 'Next.js', track: 'pinned/ssr-nextjs.md' }
