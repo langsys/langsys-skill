@@ -1645,6 +1645,24 @@ test('drift-guard: a defect whose file is not in the package is unchecked, not s
     assert.equal(missingSurface(D, hdr), null);
     assert.equal(D.test(hdr), false, 'a header that lists Phrase is the fix holding');
 
+    // A nested index.d.ts must not answer for the top-level one. langsys-js-svelte
+    // 4.2.1 ships dist/preprocess/index.d.ts beside dist/index.d.ts, and with
+    // bare-filename labels a missing top-level header still read STILL FIXED.
+    const { docSurfaces } = await import('../src/bin/drift-guard.mjs');
+    const pkg = mkdtempSync(join(tmpdir(), 'langsys-surface-'));
+    try {
+        mkdirSync(join(pkg, 'dist/preprocess'), { recursive: true });
+        writeFileSync(join(pkg, 'dist/preprocess/index.d.ts'), 'export {};\n');
+        const nestedOnly = docSurfaces(pkg);
+        assert.deepEqual(nestedOnly.map((x) => x.label), ['dist/preprocess/index.d.ts']);
+        assert.equal(missingSurface(D, nestedOnly), 'dist/index.d.ts');
+        // NEGATIVE: with the top-level header back, D is checkable again.
+        writeFileSync(join(pkg, 'dist/index.d.ts'), hdr[0].text);
+        assert.equal(missingSurface(D, docSurfaces(pkg)), null);
+    } finally {
+        rmSync(pkg, { recursive: true, force: true });
+    }
+
     // README checks go unchecked without a README, and checkable with one.
     for (const d of DEFECTS.filter((x) => x.surface.what === 'README.md')) {
         assert.equal(missingSurface(d, [{ label: 'dist/index.d.ts', text: '' }]), 'README.md');

@@ -16,7 +16,9 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 - `drift-guard`: a recorded defect whose file is not in the package prints `? UNCHECKED`, not
   `✓ STILL FIXED`. Each `DEFECTS` entry names the file its check reads (`surface`); entry D's
   test used to return false on a missing `dist/index.d.ts`, which read as the fix still holding.
-  The README checks had the same gap. The run also sets `process.exitCode` instead of calling
+  The README checks had the same gap. Files in `dist/` are labelled by their path in the package,
+  not their bare name, so `dist/preprocess/index.d.ts` (shipped by Svelte 4.2.1) no longer answers
+  for a missing `dist/index.d.ts`. The run also sets `process.exitCode` instead of calling
   `process.exit()`, which cut `drift-guard | tail` off before the summary on macOS.
 - PHP 2.3.2 (2026-12-13 UTC) writes a count passed as text as given, like core 1.7.9, instead of
   counting the wrong number (`'1,234.5'` → `1 Download` on 2.3.1). Measured from `git archive

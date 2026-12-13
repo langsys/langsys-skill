@@ -1474,8 +1474,8 @@ upstream defect tracked here is now resolved in a published artifact.
 > - `✗ REGRESSION … is back`: a recorded fix came undone. The run fails.
 > - `· still open`: a defect with no recorded fix, still present.
 > - `? UNCHECKED` (since 2026-12-12): the file a check reads is not in the package (each entry
->   names it in `surface`), so the check read nothing. Not a pass: find where the text moved and
->   point the check there. Before this, entry D's test returned false on a missing
+>   names it in `surface`), so the check read nothing. It does not fail the run, and it is not a pass: find where the text
+>   moved and point the check there. Before this, entry D's test returned false on a missing
 >   `dist/index.d.ts`, and false read as `STILL FIXED`.
 >
 > **Why it changed.** Until then a `RESOLVED` line printed for every absent defect, recorded or

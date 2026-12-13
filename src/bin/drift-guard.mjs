@@ -22,7 +22,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { selfDescribesUnreleased } from './lib/changelog-heading.mjs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 
 /**
@@ -181,6 +181,36 @@ export const DEFECTS = [
             !/(previously|formerly|was|before \S+)\s+ISO 8601/i.test(s.text)),
     },
 ];
+
+/**
+ * Every doc surface a developer might meet in a package. A file in `dist/` is
+ * labelled by its path in the package (`dist/preprocess/index.d.ts`), never its
+ * bare name: with bare names a nested `index.d.ts` answered for the top-level
+ * one, and a check for the moved header read the wrong file and passed.
+ */
+export function docSurfaces(pkgDir) {
+    const surfaces = [];
+    const add = (label, p) => { if (existsSync(p)) surfaces.push({ label, text: readFileSync(p, 'utf8') }); };
+
+    add('README', join(pkgDir, 'README.md'));
+    add('CHANGELOG', join(pkgDir, 'CHANGELOG.md'));
+
+    const distDir = join(pkgDir, 'dist');
+    if (existsSync(distDir)) {
+        const walk = (d) => {
+            for (const e of readdirSync(d, { withFileTypes: true })) {
+                const p = join(d, e.name);
+                if (e.isDirectory()) walk(p);
+                // .d.ts carries declaration headers; component sources carry JSDoc.
+                else if (/\.(d\.ts|svelte|mjs|js)$/.test(e.name)) {
+                    add(relative(pkgDir, p).split(sep).join('/'), p);
+                }
+            }
+        };
+        walk(distDir);
+    }
+    return surfaces;
+}
 
 /**
  * What a defect's check would have read and the package does not ship, or null
@@ -396,31 +426,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         } catch {
             return null;
         }
-    }
-
-    /** Read every doc surface a developer might encounter. */
-    function docSurfaces(pkgDir) {
-        const surfaces = [];
-        const add = (label, p) => { if (existsSync(p)) surfaces.push({ label, text: readFileSync(p, 'utf8') }); };
-
-        add('README', join(pkgDir, 'README.md'));
-        add('CHANGELOG', join(pkgDir, 'CHANGELOG.md'));
-
-        const distDir = join(pkgDir, 'dist');
-        if (existsSync(distDir)) {
-            const walk = (d) => {
-                for (const e of readdirSync(d, { withFileTypes: true })) {
-                    const p = join(d, e.name);
-                    if (e.isDirectory()) walk(p);
-                    // .d.ts carries declaration headers; component sources carry JSDoc.
-                    else if (/\.(d\.ts|svelte|mjs|js)$/.test(e.name)) {
-                        add(`dist/${e.name}`, p);
-                    }
-                }
-            };
-            walk(distDir);
-        }
-        return surfaces;
     }
 
     const dir = mkdtempSync(join(tmpdir(), 'langsys-drift-'));
@@ -734,7 +739,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const s2 of suppressed) console.log(`  ~ SUPPRESSED  ${s2}`);
 
     console.log(`\n${regressions.length} regression(s), ${resolutions.length} new resolution(s), ${confirmations.length} recorded fix(es) still holding, ${unchecked.length} unchecked, ${suppressed.length} suppressed.`);
-    if (unchecked.length) console.log('Unchecked = the file a check reads is not in the package. Not a pass: until the check is pointed at the new place, that defect is unwatched.');
+    if (unchecked.length) console.log('Unchecked = the file a check reads is not in the package. It does not fail the run, and it is not a pass: until the check is pointed at the new place, that defect is unwatched.');
     if (suppressed.length) console.log('Suppressed = matched but positioned as prose. Not failures; skim them — a long or surprising list is a signal about the guard, not the docs.');
     if (resolutions.length) console.log('New resolutions are not failures. Record each in VERIFIED.md and set its resolvedIn, so the next run counts it as confirmed.\n');
 
