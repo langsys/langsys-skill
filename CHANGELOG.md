@@ -13,6 +13,16 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 ## Unreleased
 
+- `scan` names `pinned/react.md` and `pinned/vue.md` only for the version each describes,
+  `langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1. It used to give them to any React or Vue app
+  on core 0.6, so an app on React 0.6.3 read a guide for 0.6.7. Any other version now reads that
+  package's README, as `sdk-versions.md` and `doctor` already said. scan reads the version from
+  the installed copy, then `package-lock.json`, then an exact pin in package.json. A caret or tilde
+  range on its own still gets the pinned guide, because a fresh install of `^0.6.3` takes 0.6.7,
+  the last 0.6.x. The same check stops scan naming skills that two releases do not ship:
+  `langsys-js-svelte` 4.0.0 reads its README in place of `langsys-svelte` (it still gets
+  `langsys-typescript` from the core it installs), and `langsys-js-typescript` 0.7.0 reads its
+  README in every step.
 - `scan` names guides that exist. Its tracks and NEXT steps still used the old layout
   (`integrate/svelte.md`, `integrate/vanilla-ts.md`, `integrate/php.md`, `ssr/sveltekit.md`,
   `ssr/php.md`, `core/choosing-primitives.md`, `core/rendering-mode.md`, `detect.md`), most of them

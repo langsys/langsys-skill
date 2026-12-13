@@ -775,6 +775,46 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
     }
 });
 
+test('scan names a pinned guide only for the exact version it describes, and no skill a release lacks', () => {
+    // pinned/react.md and pinned/vue.md describe exactly 0.6.7 and 0.2.1, yet any
+    // core-0.6 React or Vue app got them. Svelte 4.0.0 and core 0.7.0 ship no
+    // skill/, yet scan named langsys-svelte and langsys-typescript for them.
+    const inst = (name, version) => ({ [`node_modules/${name}/package.json`]: JSON.stringify({ name, version }) });
+    const lock = (name, version) => ({ 'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { [`node_modules/${name}`]: { version } } }) });
+    const R = 'langsys-js-react', V = 'langsys-js-vue', S = 'langsys-js-svelte', T = 'langsys-js-typescript';
+    const cases = [
+        // [label, deps, files, tracks must include, tracks must not include]
+        ['React 0.6.3 installed', { react: '^18.0.0', [R]: '^0.6.3' }, inst(R, '0.6.3'), [`${R} README`], ['pinned/react.md']],
+        ['React 0.6.3 exact pin', { react: '^18.0.0', [R]: '0.6.3' }, {}, [`${R} README`], ['pinned/react.md']],
+        ['React 0.6.3 locked', { react: '^18.0.0', [R]: '^0.6.3' }, lock(R, '0.6.3'), [`${R} README`], ['pinned/react.md']],
+        // A fresh install of ^0.6.3 takes 0.6.7, the last 0.6.x: the pinned guide is right.
+        ['React ^0.6.3 not installed', { react: '^18.0.0', [R]: '^0.6.3' }, {}, ['pinned/react.md'], [`${R} README`]],
+        ['React 0.6.7 installed', { react: '^18.0.0', [R]: '^0.6.3' }, inst(R, '0.6.7'), ['pinned/react.md'], [`${R} README`]],
+        ['Vue 0.2.0 installed', { vue: '^3.4.0', [V]: '^0.2.0' }, inst(V, '0.2.0'), [`${V} README`], ['pinned/vue.md']],
+        ['Vue ~0.2.0 not installed', { vue: '^3.4.0', [V]: '~0.2.0' }, {}, ['pinned/vue.md'], [`${V} README`]],
+        ['Svelte 4.0.0 installed', { svelte: '^5.0.0', [S]: '^4.0.0' }, inst(S, '4.0.0'), ['langsys-typescript', `${S} README`], ['langsys-svelte']],
+        ['Svelte ^4.0.0 not installed', { svelte: '^5.0.0', [S]: '^4.0.0' }, {}, ['langsys-svelte'], [`${S} README`]],
+        ['core 0.7.0 exact pin', { [T]: '0.7.0' }, {}, [`${T} README`], ['langsys-typescript']],
+        ['core 0.7.1 installed', { [T]: '^0.7.0' }, inst(T, '0.7.1'), ['langsys-typescript'], [`${T} README`]],
+    ];
+    const dirs = [];
+    try {
+        for (const [label, deps, files, want, never] of cases) {
+            const dir = project(deps, files);
+            dirs.push(dir);
+            const scan = (args) => execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, ...args], { encoding: 'utf8' });
+            const { tracks } = JSON.parse(scan(['--json'])).profile;
+            for (const t of want) assert.ok(tracks.includes(t), `${label}: expected "${t}" in ${JSON.stringify(tracks)}`);
+            for (const t of never) assert.ok(!tracks.includes(t), `${label}: "${t}" should not be named: ${JSON.stringify(tracks)}`);
+            const text = scan([]);
+            if (label.startsWith('Svelte 4.0.0')) assert.ok(!/langsys-svelte/.test(text), `${label}: a skill 4.0.0 lacks is named:\n${text}`);
+            if (label.startsWith('core 0.7.0')) assert.ok(!/langsys-typescript/.test(text), `${label}: a skill 0.7.0 lacks is named:\n${text}`);
+        }
+    } finally {
+        for (const d of dirs) rmSync(d, { recursive: true, force: true });
+    }
+});
+
 test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', () => {
     // scan learned the build-tooling rule first; doctor kept telling the same
     // project to install langsys-js-typescript. They share lib/js-framework.mjs now.

@@ -898,13 +898,29 @@ for (const h of hazards) bump(hazardsByRule, h.rule);
 // 3.6.17 declares core ^0.6.4 and 4.0.0 ^0.7.0). For the core itself, its own version.
 const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3],
                       'langsys-js-svelte': [4, 0], 'langsys-js-typescript': [0, 7] };
-function bindingCore(name) {
-    const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
+/**
+ * The exact version of `name` this project runs, or null when only a range is
+ * known. In order: the installed copy (searching parent node_modules, since a
+ * workspace hoists it), then package-lock.json (searched upward the same way),
+ * then an exact pin in package.json. A caret or tilde range with no install and
+ * no lock is null: a fresh install takes the newest version it admits.
+ */
+function resolvedVersion(name) {
     for (let dir = projectRoot; ; dir = dirname(dir)) {
         const inst = readJsonSafe(join(dir, 'node_modules', name, 'package.json'));
-        if (inst?.version) return below(String(inst.version).split('.').map(Number)) ? 'core06' : 'core07';
+        if (inst?.version) return String(inst.version);
+        const lock = readJsonSafe(join(dir, 'package-lock.json'));
+        const locked = lock?.packages?.[`node_modules/${name}`]?.version ?? lock?.dependencies?.[name]?.version;
+        if (locked) return String(locked);
         if (dirname(dir) === dir) break;
     }
+    const m = has(name) && String(deps[name]).trim().match(/^=?v?(\d+\.\d+\.\d+)$/);
+    return m ? m[1] : null;
+}
+function bindingCore(name) {
+    const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
+    const v = resolvedVersion(name);
+    if (v) return below(v.split('.').map(Number)) ? 'core06' : 'core07';
     if (!has(name)) return 'core07';
     // Only a plain caret, tilde or exact version says which minor installs; a
     // lower bound (`>=0.6.7`) or a union installs the newest it admits.
@@ -913,6 +929,22 @@ function bindingCore(name) {
 }
 function readJsonSafe(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }
 const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : null;
+const bindingVersion = bindingRoute ? resolvedVersion(recommended) : null;
+
+/**
+ * Whether this project runs exactly the version `pin`, the one a pinned guide
+ * describes. A known version must equal it. With only a caret or tilde range,
+ * the answer is whether a fresh install lands on it: each pin is the last
+ * release of its 0.x minor (React 0.6.7, Vue 0.2.1, checked with npm view), and
+ * a 0.x caret or tilde caps at that minor, so a range that admits the pin
+ * resolves to it.
+ */
+function runsExactly(pin) {
+    if (bindingVersion) return bindingVersion === pin;
+    const [pa, pb, pc] = pin.split('.').map(Number);
+    const m = String(deps[recommended] ?? '').trim().match(/^[\^~]v?(\d+)\.(\d+)(?:\.(\d+))?$/);
+    return Boolean(m) && Number(m[1]) === pa && Number(m[2]) === pb && Number(m[3] ?? 0) <= pc;
+}
 
 // Built as before; on core 0.7 or 1.x only the React/Vue pieces are swapped, so the
 // PHP side of a two-SDK project (composer, Laravel files) keeps its own tracks.
@@ -925,15 +957,25 @@ const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : nul
 const JS_SSR_TRACKS = new Set(['pinned/ssr-nextjs.md', 'pinned/ssr-nuxt.md']);
 const JS_MIGRATE_TRACKS = new Set(['pinned/migrate/i18next.md', 'pinned/migrate/react-intl.md', 'pinned/migrate/vue-i18n.md']);
 const laravel = Boolean(phpDeps['laravel/framework']);
-const PINNED_BINDING = { 'langsys-js-react': 'pinned/react.md', 'langsys-js-vue': 'pinned/vue.md' };
+// Each pinned guide with the one version it describes (doctor's PINNED).
+const PINNED_BINDING = { 'langsys-js-react': ['pinned/react.md', '0.6.7'], 'langsys-js-vue': ['pinned/vue.md', '0.2.1'] };
+// Releases on core 0.7 that ship no skill/ (checked with npm pack; Svelte 4.0.2+
+// and core 0.7.1+ do). Only an exact install, lock or pin lands on one. Svelte
+// 4.0.0 still gets langsys-typescript: it declares core ^0.7.0, which installs
+// the newest 0.7.x, and that ships the core skill.
+const NO_SKILL = { 'langsys-js-svelte': '4.0.0', 'langsys-js-typescript': '0.7.0' };
+const noSkill = Boolean(bindingVersion) && NO_SKILL[recommended] === bindingVersion;
+const coreSkill = !(noSkill && recommended === 'langsys-js-typescript');
 const tracks = [];
 // Core 0.6.5 and Svelte 3.x ship no skill and have no pinned guide, so on core
 // 0.6 they read the installed version's README beside pinned/core-0.6/.
 if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
 else if (bindingRoute === 'core06') {
-    if (PINNED_BINDING[recommended]) tracks.push(PINNED_BINDING[recommended]);
+    const pinned = PINNED_BINDING[recommended];
+    if (pinned && runsExactly(pinned[1])) tracks.push(pinned[0]);
     else tracks.push(`${recommended} README`, 'pinned/core-0.6/invariants.md');
 }
+else if (noSkill) tracks.push(...(coreSkill ? ['langsys-typescript'] : []), `${recommended} README`);
 else if (framework === 'svelte') tracks.push('langsys-typescript', 'langsys-svelte');
 else if (framework === 'vanilla') tracks.push('langsys-typescript');
 else if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
@@ -948,7 +990,8 @@ if (metaFramework?.track) {
 for (const i of incumbents) {
     let t = i.track;
     if (bindingRoute && bindingRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'pinned/migrate/_method.md' && i.dep !== 'laravel'))) {
-        t = bindingRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
+        t = bindingRoute !== 'core07' ? null
+            : coreSkill ? 'langsys-typescript migration.md (legacyKeys)' : `${recommended} README`;
     }
     if (t && !tracks.includes(t)) tracks.push(t);
 }
@@ -962,11 +1005,14 @@ const primitivesGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/choosing-primitives.md'
     : !recommended && composer ? (laravel ? 'pinned/laravel.md' : 'the langsys-php skill')
     : !recommended ? 'choosing-sdks.md (route undetermined)'
-    : 'langsys-typescript primitives.md';
+    : coreSkill ? 'langsys-typescript primitives.md'
+    : `${recommended} README`;
 const renderingGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/rendering-mode.md'
+    : noSkill && framework === 'svelte' ? `${recommended} README`
     : framework === 'svelte' ? 'langsys-svelte sveltekit.md'
-    : 'langsys-typescript server-rendering.md';
+    : coreSkill ? 'langsys-typescript server-rendering.md'
+    : `${recommended} README`;
 
 const profile = {
     root,
