@@ -450,7 +450,12 @@ const hasFile = (re) => files.some((f) => re.test(f));
 // PUBLIC_* via $env/static/public works. Accepting only one produces a false
 // positive on a correct project — so each entry lists every valid prefix.
 let prefixes = null, bundler = null, prefixNote = '';
-if (has('@sveltejs/kit')) {
+// A PHP app whose package.json is build tooling reads its env server-side
+// (getenv('LANGSYS_PROJECT_ID')): unprefixed is right. Requiring VITE_ there
+// told an agent to rename the vars to ones the PHP SDK never reads.
+if (composer && !framework) {
+    prefixes = []; bundler = 'PHP (env read server-side, no prefix)';
+} else if (has('@sveltejs/kit')) {
     prefixes = ['PUBLIC_', 'VITE_'];
     bundler = 'SvelteKit';
     prefixNote = 'PUBLIC_ (via $env/static/public) or VITE_ (via import.meta.env) — both valid';

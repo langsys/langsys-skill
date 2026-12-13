@@ -779,7 +779,9 @@ test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', 
     // scan learned the build-tooling rule first; doctor kept telling the same
     // project to install langsys-js-typescript. They share lib/js-framework.mjs now.
     const dir = project({ vite: '^5.0.0', 'laravel-vite-plugin': '^1.0.0', axios: '^1.6.0' }, {
-        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }) });
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }),
+        // What the PHP SDK reads: getenv('LANGSYS_PROJECT_ID'), no prefix.
+        '.env': 'LANGSYS_PROJECT_ID=abc\nLANGSYS_API_KEY=def\n' });
     const home = mkdtempSync(join(tmpdir(), 'langsys-home-'));
     try {
         let out;
@@ -788,8 +790,10 @@ test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', 
                 { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
         } catch (e) { out = String(e.stdout); }
         assert.ok(!/langsys-js-typescript/.test(out), `doctor sends a stock Laravel app to the JS SDK:\n${out}`);
+        assert.ok(!/client-visible prefix|VITE_/.test(out), `doctor demands a VITE_ prefix the PHP SDK never reads:\n${out}`);
         const scanned = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' }));
         assert.equal(scanned.profile.framework, null);
+        assert.deepEqual(scanned.profile.envPrefixes, [], 'scan names no client prefix for a PHP app');
         // NEGATIVE: with i18next in it, JavaScript renders text, in both tools.
         writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'f', dependencies: { vite: '^5.0.0', i18next: '^23.0.0' } }));
         let out2;

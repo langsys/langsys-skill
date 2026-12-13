@@ -591,7 +591,9 @@ const metaFramework =
     : null;
 
 const prefixes =
-    has('@sveltejs/kit') ? ['PUBLIC_', 'VITE_']
+    // A PHP app with a build-tooling package.json reads its env server-side.
+    composer && !framework ? []
+    : has('@sveltejs/kit') ? ['PUBLIC_', 'VITE_']
     : has('next') ? ['NEXT_PUBLIC_']
     : has('nuxt') ? ['NUXT_PUBLIC_']
     : has('react-scripts') ? ['REACT_APP_']
