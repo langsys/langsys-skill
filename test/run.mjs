@@ -1627,6 +1627,56 @@ test('drift-guard: a recorded fix that comes back is a regression, one that hold
         'a clean README must count as a confirmation, not a new resolution');
 });
 
+test('drift-guard: release notes come from the CHANGELOG at the tag, never the checked-out branch', async () => {
+    // On 2026-12-05 ../langsys-js-vue sat on a feature branch without `## 0.3.0`,
+    // and the guard called a documented release undocumented.
+    const { taggedChangelogVersions, releasedTags } = await import('../src/bin/drift-guard.mjs');
+    const repo = mkdtempSync(join(tmpdir(), 'langsys-tagnotes-'));
+    const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+        { stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+        git('init', '-q', '-b', 'main');
+        writeFileSync(join(repo, 'CHANGELOG.md'), '# Changelog\n\n## 0.3.0 - 2026-11-14\n\n## 0.2.0 - 2026-08-18\n');
+        git('add', '.'); git('commit', '-qm', 'release'); git('tag', 'v0.3.0');
+        git('checkout', '-qb', 'feature');
+        writeFileSync(join(repo, 'CHANGELOG.md'), '# Changelog\n\n## 0.2.0 - 2026-08-18\n');
+        git('commit', '-qam', 'branch drops the heading');
+
+        const { tags, source } = releasedTags(repo);
+        assert.deepEqual(tags, ['v0.3.0']);
+        assert.equal(source, 'local', 'no origin: the local tags are the fallback');
+        const versions = taggedChangelogVersions(repo, tags);
+        assert.ok(versions.has('0.3.0'), 'the tag documents 0.3.0 even though the working tree does not');
+    } finally {
+        rmSync(repo, { recursive: true, force: true });
+    }
+});
+
+test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is unchecked, not missing', async () => {
+    // From 2026-12-12 the JS SDKs write notes into GitHub releases and froze
+    // CHANGELOG.md at 0.7.7. A CHANGELOG-only check called every 1.x release
+    // undocumented.
+    const { releaseNotesCoverage } = await import('../src/bin/drift-guard.mjs');
+    const changelog = new Set(['0.7.6', '0.7.7']);
+    const versions = ['0.7.5', '0.7.6', '0.7.7', '0.7.8', '1.7.9'];
+
+    const withReleases = releaseNotesCoverage({ versions, changelog, releases: new Set(['0.7.8', '1.7.9']) });
+    assert.deepEqual(withReleases.inRelease, ['0.7.8', '1.7.9']);
+    assert.deepEqual(withReleases.missing, []);
+    assert.deepEqual(withReleases.inChangelog, ['0.7.6', '0.7.7']);
+    // 0.7.5 predates the CHANGELOG's earliest heading: where a changelog starts is a choice.
+    assert.ok(![...withReleases.inChangelog, ...withReleases.missing].includes('0.7.5'));
+
+    // NEGATIVE: a release with neither is still reported missing.
+    const gap = releaseNotesCoverage({ versions, changelog, releases: new Set(['0.7.8']) });
+    assert.deepEqual(gap.missing, ['1.7.9']);
+
+    // gh signed out or offline: nothing is called missing, the gap is UNCHECKED.
+    const blind = releaseNotesCoverage({ versions, changelog, releases: null });
+    assert.deepEqual(blind.missing, []);
+    assert.deepEqual(blind.unchecked, ['0.7.8', '1.7.9']);
+});
+
 test('install: embedded tool paths resolve for the scope they were installed into', () => {
     // The markdown LINKS were rewritten per scope; the COMMANDS were not. So a
     // global install told the agent to run `node .langsys/bin/doctor.mjs`, which

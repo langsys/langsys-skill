@@ -200,6 +200,88 @@ export function classifyDefect({ present, resolvedIn }) {
     return resolvedIn ? 'confirmed' : 'resolved';
 }
 
+// ── Release notes: tagged CHANGELOGs and GitHub releases ─────────────────────
+//
+// Two sources count as a release's notes, and neither is a working tree:
+//   1. a CHANGELOG heading at a TAG (`git show <tag>:CHANGELOG.md`). The sibling
+//      checkout can sit on any branch: on 2026-12-05 ../langsys-js-vue was on a
+//      feature branch without `## 0.3.0`, and the guard called a documented
+//      release undocumented.
+//   2. a GitHub release for the tag. From 2026-12-12 the JS SDKs publish on every
+//      merge, write notes into the GitHub release, and froze CHANGELOG.md at
+//      0.7.7, so a CHANGELOG-only check calls every 1.x release undocumented.
+
+const VERSION_TAG = /^v?\d+\.\d+\.\d+$/;
+const gitOut = (repo, args) => execFileSync('git', ['-C', repo, ...args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+/** Versions a CHANGELOG text has a heading for (any heading format: `## [1.2.3]`, `## v1.2.3 — date`). */
+export function changelogVersions(text) {
+    return new Set([...String(text).matchAll(/^#{1,4}\s.*?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]));
+}
+
+/** The repo's released version tags: the remote's when reachable, else the local clone's. */
+export function releasedTags(repo) {
+    for (const [args, source] of [[['ls-remote', '--tags', '--refs', 'origin'], 'origin'], [['tag'], 'local']]) {
+        try {
+            const tags = gitOut(repo, args).split('\n')
+                .map((l) => l.trim().split(/\s+/).pop()?.replace(/^refs\/tags\//, '') ?? '')
+                .filter((t) => VERSION_TAG.test(t));
+            return { tags, source };
+        } catch { /* try the next source */ }
+    }
+    return { tags: [], source: null };
+}
+
+/** Union of the CHANGELOG headings at every tag the local clone holds. Never reads the working tree. */
+export function taggedChangelogVersions(repo, tags) {
+    const versions = new Set();
+    for (const tag of tags) {
+        let text;
+        try { text = gitOut(repo, ['show', `${tag}:CHANGELOG.md`]); } catch { continue; }
+        for (const v of changelogVersions(text)) versions.add(v);
+    }
+    return versions;
+}
+
+/** Versions with a published (non-draft) GitHub release, or `{ error }` when they could not be read. */
+export function githubReleaseVersions(repo) {
+    try {
+        const out = execFileSync('gh', ['release', 'list', '--limit', '500', '--json', 'tagName,isDraft'],
+            { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        return { versions: new Set(JSON.parse(out).filter((r) => !r.isDraft).map((r) => r.tagName.replace(/^v/, ''))) };
+    } catch (e) {
+        return { error: String(e.stderr || e.message).trim().split('\n')[0] || 'gh failed' };
+    }
+}
+
+/**
+ * Decide which released versions lack notes.
+ *
+ * `releases` is a Set, or null when GitHub could not be read. A version with no
+ * CHANGELOG heading is then UNCHECKED, not missing: calling it missing would
+ * flag every 1.x release whenever `gh` is signed out.
+ *
+ * A CHANGELOG may deliberately START partway through history (Svelte's begins at
+ * 1.2.1); versions older than its earliest heading are not reported.
+ */
+export function releaseNotesCoverage({ versions, changelog, releases }) {
+    const cmp = (a, b) => {
+        const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+        for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+        return 0;
+    };
+    const earliest = [...changelog].sort(cmp)[0];
+    const inScope = [...new Set(versions)].filter((v) => !earliest || cmp(v, earliest) >= 0).sort(cmp);
+    const inChangelog = [], inRelease = [], missing = [], unchecked = [];
+    for (const v of inScope) {
+        if (changelog.has(v)) inChangelog.push(v);
+        else if (releases?.has(v)) inRelease.push(v);
+        else (releases ? missing : unchecked).push(v);
+    }
+    return { inChangelog, inRelease, missing, unchecked };
+}
+
 // ── Executable body ─────────────────────────────────────────────────────────
 //
 // Everything below runs only when this file is invoked directly. The helper
@@ -476,7 +558,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         }
     }
 
-    // ── Every released tag has a changelog section ───────────────────────────────
+    // ── Every released tag has notes ─────────────────────────────────────────────
     //
     // The highest-leverage check here, and it exists because of a real incident:
     // langsys-js-typescript v0.2.0 flipped t(category, phrase) → t(phrase, category?)
@@ -489,51 +571,41 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     // a defect was never a typo — it was correct when written and then stranded.
     //
     // So: a missing changelog entry is a doc defect that CAUSES other doc defects.
-    // This check is fully decidable from `git tag` plus the heading list, and would
-    // have caught that one many releases earlier.
+    // This check is decidable from the tags, the CHANGELOG at each tag and the
+    // GitHub releases (see releaseNotesCoverage above), and would have caught that
+    // one many releases earlier.
     {
         const SIBLINGS = ['langsys-js-typescript', 'langsys-js-react',
                           'langsys-js-svelte', 'langsys-js-vue', 'langsys-php'];
 
         for (const name of SIBLINGS) {
             const repo = join(process.cwd(), '..', name);
-            const changelog = join(repo, 'CHANGELOG.md');
-            if (!existsSync(repo) || !existsSync(changelog)) continue;
+            if (!existsSync(join(repo, '.git'))) continue;
 
-            let tags = [];
-            try {
-                tags = execFileSync('git', ['-C', repo, 'tag'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-                    .split('\n').map((t) => t.trim()).filter((t) => /^v?\d+\.\d+\.\d+$/.test(t));
-            } catch { continue; }
+            const { tags, source } = releasedTags(repo);
             if (tags.length === 0) continue;
+            let local = [];
+            try { local = gitOut(repo, ['tag']).split('\n').map((t) => t.trim()).filter((t) => VERSION_TAG.test(t)); } catch { /* none */ }
 
-            const text = readFileSync(changelog, 'utf8');
-            // Any heading mentioning the version counts — formats vary across repos
-            // (## [1.2.3], ## v1.2.3 — date, ### 1.2.3), so match the number itself.
-            const documented = new Set(
-                [...text.matchAll(/^#{1,4}\s.*?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]));
-
-            // A changelog may deliberately START at a point in history — Svelte's
-            // begins at 1.2.1 while tags go back to 1.0.0. Reporting everything older
-            // than the earliest entry is noise, and noise is what trains a reader to
-            // ignore the tier. Only gaps INSIDE the covered range are defects, and
-            // "newer than the earliest documented version" is decidable.
-            const cmp = (a, b) => {
-                const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
-                for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
-                return 0;
-            };
-            const earliest = [...documented].sort(cmp)[0];
-
-            const missing = tags
-                .map((t) => t.replace(/^v/, ''))
-                .filter((v) => !documented.has(v))
-                .filter((v) => !earliest || cmp(v, earliest) > 0);
+            const changelog = taggedChangelogVersions(repo, local);
+            const gh = githubReleaseVersions(repo);
+            const { inChangelog, inRelease, missing, unchecked } = releaseNotesCoverage({
+                versions: tags.map((t) => t.replace(/^v/, '')),
+                changelog,
+                releases: gh.versions ?? null,
+            });
+            const list = (vs) => `${vs.slice(0, 6).join(', ')}${vs.length > 6 ? '…' : ''}`;
+            const from = source === 'local' ? ' (tags from the local clone: origin was unreachable)' : '';
 
             if (missing.length) {
-                notes.push(`${name}: ${missing.length} released tag(s) with no CHANGELOG section — ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}. A missing entry is a doc defect that causes others: nothing prompts CLAUDE.md/README updates.`);
-            } else {
-                notes.push(`${name}: all ${tags.length} released tags have changelog sections`);
+                notes.push(`${name}: ${missing.length} released tag(s) with no CHANGELOG section at any tag and no GitHub release — ${list(missing)}${from}. A missing entry is a doc defect that causes others: nothing prompts CLAUDE.md/README updates.`);
+            }
+            if (unchecked.length) {
+                notes.push(`${name}: UNCHECKED ${unchecked.length} released tag(s) with no CHANGELOG section — ${list(unchecked)}. GitHub releases could not be read (${gh.error}), so whether they have notes is unknown, not missing${from}.`);
+            }
+            if (!missing.length && !unchecked.length) {
+                const split = inRelease.length ? `: ${inChangelog.length} in a tagged CHANGELOG, ${inRelease.length} only as a GitHub release` : '';
+                notes.push(`${name}: all ${inChangelog.length + inRelease.length} released tags have notes${split}${from}`);
             }
         }
     }

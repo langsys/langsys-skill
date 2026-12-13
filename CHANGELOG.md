@@ -8,11 +8,19 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 > **A missing changelog entry is a doc defect that causes other doc defects.**
 > No entry means nothing prompts the README, the agent-facing docs, or downstream
-> consumers to update. `drift-guard` checks that every released tag has a section
-> here.
+> consumers to update. `drift-guard` checks that every released tag of each SDK has notes:
+> a CHANGELOG heading at a tag, or a GitHub release.
 
 ## Unreleased
 
+- `drift-guard`: the released-tags check reads each SDK's CHANGELOG **at its tags**
+  (`git show <tag>:CHANGELOG.md`), not the sibling checkout, and counts a GitHub release as the
+  notes. The checkout can sit on any branch (on 2026-12-05 Vue's feature branch lacked
+  `## 0.3.0` and the guard called it undocumented), and since 2026-12-12 the JS SDKs write notes
+  into GitHub releases with CHANGELOG.md frozen at 0.7.7, so core 0.7.8 and 1.7.9, Vue
+  0.3.1–1.3.3 and Svelte 4.2.0–4.2.1 all read as missing. Tags come from `origin` when it is
+  reachable. When `gh` cannot read the releases, a tag without a heading prints as UNCHECKED,
+  not missing.
 - `projects-and-keys.md`: automatic discovery. A read-only browser session reports a page with
   untranslated content, and on an `ip_write` key Langsys renders that page from its own trusted
   addresses, so the page's SDK registers it. That page used to say a report registers nothing
