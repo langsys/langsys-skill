@@ -812,11 +812,11 @@ test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', 
     }
 });
 
-test('a PHP project with no package.json reads n/a, and Laravel + Inertia only warns on unprefixed vars', () => {
+test('a PHP project with no package.json reads n/a, and Laravel + Inertia does not fail the PHP SDK\'s names', () => {
     const php = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
     writeFileSync(join(php, 'composer.json'), JSON.stringify({ require: { php: '^8.2' } }));
     const inertia = project({ react: '^18.2.0', '@inertiajs/react': '^1.0.0', vite: '^5.0.0' }, {
-        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }),
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0', 'langsys/langsys-php': '^2.3' } }),
         '.env': 'LANGSYS_PROJECT_ID=abc\nLANGSYS_API_KEY=def\n' });
     const home = mkdtempSync(join(tmpdir(), 'langsys-home-'));
     try {
@@ -829,8 +829,7 @@ test('a PHP project with no package.json reads n/a, and Laravel + Inertia only w
             out = execFileSync('node', [join(root, 'src/bin/doctor.mjs'), inertia],
                 { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
         } catch (e) { out = String(e.stdout); }
-        assert.match(out, /client-visible prefix/, 'the client half is still told about the prefix');
-        assert.ok(!/✗[^\n]*client-visible prefix/.test(out), `an error for vars the PHP SDK reads correctly:\n${out}`);
+        assert.ok(!/client-visible prefix/.test(out), `the PHP SDK's own names flagged as a client mistake:\n${out}`);
     } finally {
         for (const d of [php, inertia, home]) rmSync(d, { recursive: true, force: true });
     }
@@ -858,9 +857,24 @@ test('doctor checks the names the PHP SDK reads: unprefixed LANGSYS_PROJECT_ID a
         assert.match(a, /✗[^\n]*The PHP SDK reads LANGSYS_PROJECT_ID and LANGSYS_API_KEY/, `PHP-only: missing names are an error:\n${a}`);
         assert.match(a, /client prefix in a PHP app: VITE_LANGSYS_PROJECT_ID/, 'and the prefixed copies are flagged');
         const b = run(inertia);
-        assert.match(b, /The PHP SDK reads LANGSYS_PROJECT_ID/, `two SDKs: the PHP half is told too:\n${b}`);
-        assert.ok(!/✗[^\n]*The PHP SDK reads/.test(b), 'as a warning: the JS half legitimately holds the prefixed copies');
+        assert.match(b, /✗[^\n]*The PHP SDK reads LANGSYS_PROJECT_ID/, `two SDKs: the PHP half still needs its names:\n${b}`);
         assert.ok(!/client prefix in a PHP app/.test(b), 'prefixed copies are right for the JS half');
+        // Both copies, as the message asks: clean, no loop between the two checks.
+        writeFileSync(join(inertia, '.env'), 'LANGSYS_PROJECT_ID=a\nLANGSYS_API_KEY=b\nVITE_LANGSYS_PROJECT_ID=a\nVITE_LANGSYS_API_KEY=b\n');
+        const both = run(inertia);
+        assert.ok(!/The PHP SDK reads|client-visible prefix|client prefix in a PHP app/.test(both), `both copies must be clean:\n${both}`);
+        // A composer.json that never uses the PHP SDK draws no PHP check.
+        const jsOnly = project({ react: '^18.2.0', '@inertiajs/react': '^1.0.0', vite: '^5.0.0' }, {
+            'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }),
+            '.env': 'VITE_LANGSYS_PROJECT_ID=a\nVITE_LANGSYS_API_KEY=b\n' });
+        const j = run(jsOnly);
+        rmSync(jsOnly, { recursive: true, force: true });
+        assert.ok(!/The PHP SDK reads/.test(j), `no PHP SDK, no PHP env check:\n${j}`);
+        // .env.local is a JS convention; PHP loads .env.
+        const local = project({ vite: '^5.0.0' }, { 'composer.json': composer, '.env.local': 'LANGSYS_PROJECT_ID=a\nLANGSYS_API_KEY=b\n' });
+        const l = run(local);
+        rmSync(local, { recursive: true, force: true });
+        assert.match(l, /✗[^\n]*The PHP SDK reads/, `names only in .env.local are not loaded by PHP:\n${l}`);
         // NEGATIVE: the correct PHP setup draws none of it.
         const c = run(right);
         assert.ok(!/The PHP SDK reads|client prefix in a PHP app|client-visible prefix/.test(c), `a correct PHP .env is clean:\n${c}`);

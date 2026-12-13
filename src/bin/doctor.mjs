@@ -535,15 +535,24 @@ if (envFiles.length === 0 && !composer) {
     } else {
         ok(`Found ${keys.length} Langsys env var(s) in ${envFiles.join(', ')}`);
 
-        // The PHP SDK reads getenv('LANGSYS_PROJECT_ID') and LANGSYS_API_KEY, unprefixed.
-        // Turning the client-prefix check off for a PHP app left nothing checking
-        // that: an .env holding only VITE_LANGSYS_* passed, and PHP read nothing.
-        if (composer) {
-            const names = new Set(keys.map((k) => k.name));
-            const missing = ['LANGSYS_PROJECT_ID', 'LANGSYS_API_KEY'].filter((n) => !names.has(n));
+        // Who reads the env decides what to check, one reader at a time:
+        //  - the PHP SDK, when composer.json declares it: getenv() on
+        //    LANGSYS_PROJECT_ID and LANGSYS_API_KEY, unprefixed, from `.env` (Laravel
+        //    and phpdotenv load `.env`; `.env.local` is a JS convention);
+        //  - a JS client: the bundler's prefixed names.
+        // A name one reader needs is never flagged by the other's check. Rules
+        // keyed on "composer.json present" contradicted each other in a two-SDK app
+        // and fired on composer projects that never use the PHP SDK.
+        const PHP_NAMES = ['LANGSYS_PROJECT_ID', 'LANGSYS_API_KEY'];
+        const phpRequire = composer ? { ...composer.require, ...composer['require-dev'] } : {};
+        const phpReads = ['langsys/langsys-php', 'langsys/php-sdk', 'langsys/langsys-php-laravel'].some((p) => phpRequire[p]);
+        if (phpReads) {
+            const dotEnv = readText(join(root, '.env')) ?? '';
+            const missing = PHP_NAMES.filter((n) => !new RegExp(`^\\s*${n}\\s*=`, 'm').test(dotEnv));
             if (missing.length) {
-                (framework ? warn : err)(`The PHP SDK reads ${missing.join(' and ')}, which no .env file sets`,
-                    `It calls getenv() on the unprefixed names.${framework ? ' The JavaScript half keeps its prefixed copies; the PHP half needs these too.' : ''}`);
+                err(`The PHP SDK reads ${missing.join(' and ')}, which .env does not set`,
+                    'It calls getenv() on the unprefixed names, loaded from .env.' +
+                    (framework ? ' The JavaScript half keeps its prefixed copies; the PHP half needs these as well.' : ''));
             }
             const CLIENT = ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_', 'NUXT_PUBLIC_', 'REACT_APP_'];
             const exposed = framework ? [] : keys.filter((k) => CLIENT.some((p) => k.name.startsWith(p)));
@@ -556,14 +565,13 @@ if (envFiles.length === 0 && !composer) {
         if (prefixes && prefixes.length) {
             // Server-only usage legitimately needs no prefix, so an unprefixed var
             // is only an error if nothing else in the project reads it server-side.
-            const unprefixed = keys.filter((k) => !prefixes.some((p) => k.name.startsWith(p)));
-            // With a composer.json the PHP SDK may be the reader (Laravel + Inertia):
-            // unprefixed is right for it, so this is a warning there, not an error.
-            const flag = composer ? warn : err;
+            // The PHP SDK's own names are its, not the client's.
+            const unprefixed = keys.filter((k) => !prefixes.some((p) => k.name.startsWith(p))
+                && !(phpReads && PHP_NAMES.includes(k.name)));
             if (unprefixed.length) {
-                flag(`Env var(s) carry no client-visible prefix: ${unprefixed.map((k) => k.name).join(', ')}`,
+                err(`Env var(s) carry no client-visible prefix: ${unprefixed.map((k) => k.name).join(', ')}`,
                     `${bundler} exposes client env vars as ${prefixes.join(' or ')}. Unprefixed vars are server-only — ` +
-                    `fine if init() runs on the server${composer ? ' or the PHP SDK reads them' : ''}, but they resolve to undefined in client code with no build error.`);
+                    `fine if init() runs on the server, but they resolve to undefined in client code with no build error.`);
             } else {
                 ok(`Env var prefixes valid for ${bundler}`);
             }
