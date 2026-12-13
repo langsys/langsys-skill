@@ -18,9 +18,9 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   notes. The checkout can sit on any branch (on 2026-12-05 Vue's feature branch lacked
   `## 0.3.0` and the guard called it undocumented), and since 2026-12-12 the JS SDKs write notes
   into GitHub releases with CHANGELOG.md frozen at 0.7.7, so core 0.7.8 and 1.7.9, Vue
-  0.3.1–1.3.3 and Svelte 4.2.0–4.2.1 all read as missing. Tags come from `origin` when it is
-  reachable; one the clone has not fetched prints as NOT FETCHED. When `gh` cannot read the
-  releases, a tag without a heading prints as UNCHECKED, not missing.
+  0.3.1–1.3.3 and Svelte 4.2.0–4.2.1 all read as missing. Only tags the clone holds are judged;
+  tags on `origin` it lacks are listed once as NOT FETCHED. When `gh` cannot read the releases,
+  a tag without a heading prints as UNCHECKED, not missing.
 - `projects-and-keys.md`: automatic discovery. A read-only browser session reports a page with
   untranslated content, and on an `ip_write` key Langsys renders that page from its own trusted
   addresses, so the page's SDK registers it. That page used to say a report registers nothing

@@ -1652,6 +1652,38 @@ test('drift-guard: release notes come from the CHANGELOG at the tag, never the c
     }
 });
 
+test('drift-guard: tags on origin the clone has not fetched are set aside, never classified', async () => {
+    // Tags came from origin while CHANGELOGs were read at local tags, so an
+    // unfetched tag read as undocumented, and with gh signed out as "no GitHub
+    // release" too. Only held tags are classified; the rest are listed as behind.
+    const { clonedTags, taggedChangelogVersions, releaseNotesCoverage } = await import('../src/bin/drift-guard.mjs');
+    const base = mkdtempSync(join(tmpdir(), 'langsys-behind-'));
+    const up = join(base, 'up'), clone = join(base, 'clone');
+    const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+        { stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+        mkdirSync(up);
+        git(up, 'init', '-q', '-b', 'main');
+        writeFileSync(join(up, 'CHANGELOG.md'), '## 1.0.0 - 2026-12-01\n');
+        git(up, 'add', '.'); git(up, 'commit', '-qm', 'r1'); git(up, 'tag', 'v1.0.0');
+        execFileSync('git', ['clone', '-q', up, clone], { stdio: ['ignore', 'pipe', 'pipe'] });
+        writeFileSync(join(up, 'CHANGELOG.md'), '## 1.1.0 - 2026-12-10\n\n## 1.0.0 - 2026-12-01\n');
+        git(up, 'commit', '-qam', 'r2'); git(up, 'tag', 'v1.1.0');
+
+        const { local, behind, source } = clonedTags(clone);
+        assert.equal(source, 'origin');
+        assert.deepEqual(local, ['v1.0.0']);
+        assert.deepEqual(behind, ['v1.1.0'], 'the unfetched tag is reported as behind');
+        // With gh unreadable, the held tag is judged on its own CHANGELOG and the
+        // unfetched one appears in no verdict at all.
+        const cov = releaseNotesCoverage({ versions: local.map((t) => t.slice(1)),
+            changelog: taggedChangelogVersions(clone, local), releases: null });
+        assert.deepEqual(cov, { inChangelog: ['1.0.0'], inRelease: [], missing: [], unchecked: [] });
+    } finally {
+        rmSync(base, { recursive: true, force: true });
+    }
+});
+
 test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is unchecked, not missing', async () => {
     // From 2026-12-12 the JS SDKs write notes into GitHub releases and froze
     // CHANGELOG.md at 0.7.7. A CHANGELOG-only check called every 1.x release
@@ -1676,13 +1708,6 @@ test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is
     assert.deepEqual(blind.missing, []);
     assert.deepEqual(blind.unchecked, ['0.7.8', '1.7.9']);
 
-    // A tag on origin the clone has not fetched: its own CHANGELOG was never
-    // read, so it is NOT FETCHED, not missing (langsys-php has no GitHub
-    // releases, so a stale clone hit this on every new tag).
-    const stale = releaseNotesCoverage({ versions, changelog, releases: new Set(),
-        fetched: new Set(['0.7.5', '0.7.6', '0.7.7', '0.7.8']) });
-    assert.deepEqual(stale.notFetched, ['1.7.9']);
-    assert.deepEqual(stale.missing, ['0.7.8'], 'a fetched tag with no notes is still missing');
 });
 
 test('install: embedded tool paths resolve for the scope they were installed into', () => {
