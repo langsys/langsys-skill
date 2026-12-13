@@ -1991,3 +1991,14 @@ and PHP silently counts the wrong number. A number is at worst unformatted (`123
 SDKs that do not format inside ICU. SKILL.md rule 2, `pinned/core-0.6/interpolation.md` and the
 react-intl and vue-i18n migration guides now say to pass a number as a number. The release note
 says PHP renders `'300.4M'` as "300.4 downloads"; measured in `de-DE` it is `300,4 Downloads`.
+
+**Which placeholders a plural selects on** (API origin/main 344f3b10, v0.118.0, and langsys-ai
+0d29a4b, read by the API tab 2026-12-12; production servers not checked). Every phrase with a `{`
+is sent to the plural check (`BaseLocalePluralBackstop.php:73`, `:80`). A model prompt alone
+(`resources/prompts/icu-promoter.md`) decides: it builds `{var, plural, …}` only when the variable
+drives a noun's agreement ("Count / plural agreement of a noun"), and returns the string unchanged
+when it is "an interpolated value only: a name, email, id, url, server, an amount shown
+verbatim". Code checks only that the ICU parses and every placeholder survives
+(`OpenRouterTranslationEngine::_promotionRuling`), not what the selector holds. So rule 2 asks
+for a count as a number, and leaves dates, codes and prices shown with their currency as
+formatted text. `{amount} credits` counts: the noun agrees, so it is promoted.
