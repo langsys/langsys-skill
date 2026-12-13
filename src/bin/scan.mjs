@@ -579,10 +579,13 @@ const has = (n) => Object.prototype.hasOwnProperty.call(deps, n);
 // Beside a composer.json, a package.json with no UI framework is build tooling:
 // every `laravel new` app ships one for Vite and axios. Calling that a plain
 // TypeScript project made a PHP app read the JS core skill and skipped every
-// Laravel route. It is a second SDK only if it declares the core itself.
+// Laravel route. It is a second SDK when JavaScript renders text: it declares
+// the core, or a JS i18n library (whose strings move to the JS SDK, not PHP).
+const JS_I18N = ['i18next', 'react-i18next', 'react-intl', 'vue-i18n', 'next-intl', 'svelte-i18n', '@inlang/paraglide-js'];
+const rendersInJs = has('langsys-js-typescript') || JS_I18N.some(has) || Object.keys(deps).some((d) => d.startsWith('@formatjs/'));
 const framework =
     has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte'
-    : pkg && (!composer || has('langsys-js-typescript')) ? 'vanilla' : null;
+    : pkg && (!composer || rendersInJs) ? 'vanilla' : null;
 
 const metaFramework =
     has('next') ? { name: 'Next.js', track: 'pinned/ssr-nextjs.md' }
@@ -927,7 +930,10 @@ const tracks = [];
 // Core 0.6.5 and Svelte 3.x ship no skill and have no pinned guide, so on core
 // 0.6 they read the installed version's README beside pinned/core-0.6/.
 if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
-else if (bindingRoute === 'core06') tracks.push(PINNED_BINDING[recommended] ?? `${recommended} README`);
+else if (bindingRoute === 'core06') {
+    if (PINNED_BINDING[recommended]) tracks.push(PINNED_BINDING[recommended]);
+    else tracks.push(`${recommended} README`, 'pinned/core-0.6/invariants.md');
+}
 else if (framework === 'svelte') tracks.push('langsys-typescript', 'langsys-svelte');
 else if (framework === 'vanilla') tracks.push('langsys-typescript');
 else if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
@@ -955,6 +961,7 @@ const CHECK_CORE = 'sdk-versions.md (the core decides which guide)';
 const primitivesGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/choosing-primitives.md'
     : !recommended && composer ? (laravel ? 'pinned/laravel.md' : 'the langsys-php skill')
+    : !recommended ? 'choosing-sdks.md (route undetermined)'
     : 'langsys-typescript primitives.md';
 const renderingGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/rendering-mode.md'

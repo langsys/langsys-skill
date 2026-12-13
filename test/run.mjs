@@ -725,6 +725,12 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
     writeFileSync(join(laravelOnly, 'composer.json'), JSON.stringify({ require: { 'laravel/framework': '^11.0' } }));
     fixtures['Laravel only'] = laravelOnly;
     // What `laravel new` ships: a package.json for Vite and axios, no UI framework.
+    // A PHP app whose JavaScript translates with i18next does render in JS.
+    fixtures['PHP + i18next frontend'] = project({ i18next: '^23.0.0', vite: '^5.0.0' }, {
+        'composer.json': JSON.stringify({ require: { php: '^8.2' } }) });
+    fixtures['Laravel + i18next frontend'] = project({ i18next: '^23.0.0', vite: '^5.0.0' }, {
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }) });
+    fixtures['empty project'] = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
     fixtures['Laravel stock (Vite package.json)'] = project({ vite: '^5.0.0', 'laravel-vite-plugin': '^1.0.0', axios: '^1.6.0' }, {
         'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }), 'lang/en/messages.php': "<?php return [];\n" });
     const phpOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
@@ -735,7 +741,7 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
             const run = (args) => execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, ...args],
                 { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
             const { tracks } = JSON.parse(run(['--json'])).profile;
-            assert.ok(tracks.length, `${label}: scan named no track`);
+            if (label !== 'empty project') assert.ok(tracks.length, `${label}: scan named no track`);
             for (const t of tracks) assert.ok(resolves(t), `${label}: track "${t}" names nothing that exists`);
             const text = run([]);
             // Each project reads only its own core's guidance (the core-0.6 fixtures
@@ -750,6 +756,11 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
                 assert.ok(!/langsys-typescript|langsys-js-/.test(text), `${label}: build tooling read as a JS SDK:\n${text}`);
                 assert.match(text, /langsys\/langsys-php-laravel/, `${label}: recommends the Laravel package`);
             }
+            if (label === 'empty project') assert.ok(!/langsys-typescript|pinned\//.test(text), `empty project: guessed a route:\n${text}`);
+            if (/i18next frontend/.test(label)) {
+                assert.ok(tracks.includes('langsys-typescript migration.md (legacyKeys)'), `${label}: JS strings move through the core skill: ${tracks}`);
+            }
+            // Laravel's own translation files keep the method guide (a separate decision).
             if (!core06 && !/Laravel/.test(label)) {
                 assert.ok(!tracks.some((t) => t.startsWith('pinned/migrate/')), `${label}: a core 0.6 migration guide on a newer core: ${tracks}`);
             }

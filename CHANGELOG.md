@@ -32,7 +32,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   `langsys/langsys-php`.
   Beside a `composer.json`, a `package.json` with no UI framework is build tooling (every
   `laravel new` app ships one for Vite and axios), not a plain TypeScript project, unless it
-  declares `langsys-js-typescript`. `sdk-versions.md` splits its Svelte/TypeScript row the same
+  declares `langsys-js-typescript` or a JS i18n library (i18next, react-intl, vue-i18n, …): then
+  JavaScript renders text, and its strings move through the core skill's `migration.md`. An empty
+  project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
+  `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.
 - `scan`, `doctor`, the installer, and the checks no longer lose output when piped. On macOS
   Node writes to a pipe asynchronously, and `process.exit()` quit before the pipe took it: `scan
