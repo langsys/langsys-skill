@@ -118,13 +118,16 @@ The rule leaves two gaps, and each has its own answer:
   gender into the sentence. Without the param a gendered translation renders its neutral
   `other` form, which is a correct sentence but not a gendered one. `langsys/langsys-php` 1.x
   never asks for these forms, so it always renders neutral.
-- **Format dates and times yourself, and pass them as strings. On older SDKs, numbers too.**
-  The server decides per language which sentences get plural or gender forms, so a call cannot
-  know whether its sentence has them, and inside such a sentence things go wrong:
-  - **Numbers** other than the count render unformatted (`1234.5`, not `1.234,5`), except on
-    core `langsys-js-typescript` ≥ 0.7.4 and `langsys/langsys-php` ≥ 2.2.2, which format them
-    for the locale. React 0.7 and Vue 0.3 always resolve such a core; Svelte 4.x on an old
-    lockfile may not, so check `npm ls`. In JavaScript a number passed as a string prints as is.
+- **Pass a number as a number, never as text you formatted. Format dates and times yourself.**
+  The server decides per language which sentences get plural or gender forms, and it can make a
+  plural of any phrase with a placeholder, so a call cannot know which value a translation counts:
+  - **A number passed as text is counted wrong** once its phrase is a plural. With `{n} downloads`
+    translated as one, `'1,234.5'` and `'300.4M'` render `NaN Downloads` on
+    `langsys-js-typescript` below 1.7.9 (React below 1.7.1, Vue below 1.3.3, Svelte below 4.2.1),
+    and 1.7.9 writes the text in the general form. `langsys/langsys-php` 2.3.1 reads it as a
+    number: `'1,234.5'` renders `1 Download`. So pass `1234.5`, and let the SDK format it: core
+    ≥ 0.7.4 and `langsys/langsys-php` ≥ 2.2.2 format it for the locale. Older SDKs print it
+    unformatted (`1234.5`), which is still the right sentence.
   - **Dates** on core 0.6 do not render as text. `t()` returns an array holding the raw `Date`.
     React throws *Objects are not valid as a React child*. A Vue template prints the array as
     JSON. `<Phrase>`, `<Translate>` and `langsys-js-svelte` 3.x's `$t` print it joined with commas, with the
@@ -136,15 +139,12 @@ The rule leaves two gaps, and each has its own answer:
   time zone. On the server, that is the request's locale. In JavaScript:
   - a date: `new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(d)`
   - a time: `new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(d)`
-  - a number: `new Intl.NumberFormat(locale).format(n)`
 
   In PHP:
   - a date: `(new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, $tz))->format($d)`
   - a time: the same with `NONE, SHORT`
-  - a number: `(new NumberFormatter($locale, NumberFormatter::DECIMAL))->format($n)`
 
-  The count stays a number, since it is what selects the plural. Do not write `{d, time}` or
-  `{n, number}`.
+  Do not write `{d, time}` or `{n, number}`.
 
 **3. The source text is the key.** No `locales/en.json`, no `messages/`, no dot-keys.
 `t('home.welcome')` registers the literal string `home.welcome`. If a project being migrated

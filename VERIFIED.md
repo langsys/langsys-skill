@@ -1968,3 +1968,26 @@ CHANGELOG records it under 0.7.0: "no longer overwrites the elements in single-t
 since React 0.6.7 and Vue 0.2.1 install 0.6.5, and now say where it stops. Not re-measured on
 0.7: whether a `{#await}` block still registers its loading placeholder, which is a separate
 problem from the overwrite.
+
+## A number passed as text, once its phrase is a plural (checked 2026-12-12)
+
+Core 1.7.9's release note reports an app that passed `'300.4M'` to `{n} downloads` and rendered
+**"NaN downloads"** once the server made the phrase a plural, which the skill's advice (format
+numbers yourself, pass them as strings) led to. Re-run through the real path, `t('{n} downloads',
+'UI', { n })` with the catalog holding the plural `{n, plural, one {# Download} other
+{# Downloads}}` for `de-de`: `seedCatalog` on 0.7.8 and 1.7.9, `sTranslations.set` on 0.6.5,
+which has no `seedCatalog`. PHP through `Interpolator::interpolate` from `git archive` of each tag.
+
+| `n` | core 0.6.5 | core 0.7.8 | core 1.7.9 | langsys-php 2.2.2 and 2.3.1 |
+|---|---|---|---|---|
+| `'300.4M'` | `NaN Downloads` | `NaN Downloads` | `300.4M Downloads` | `300,4 Downloads` |
+| `'1,234.5'` | `NaN Downloads` | `NaN Downloads` | `1,234.5 Downloads` | `1 Download` |
+| `'1.234,5'` | — | `NaN Downloads` | `1.234,5 Downloads` | `1,234 Downloads` |
+| `'1234'` | — | `1.234 Downloads` | `1234 Downloads` | `1.234 Downloads` |
+| `1234` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` |
+
+So a formatted string is never safer than the number: every JS core below 1.7.9 renders `NaN`,
+and PHP silently counts the wrong number. A number is at worst unformatted (`1234.5`) on the
+SDKs that do not format inside ICU. SKILL.md rule 2, `pinned/core-0.6/interpolation.md` and the
+react-intl and vue-i18n migration guides now say to pass a number as a number. The release note
+says PHP renders `'300.4M'` as "300.4 downloads"; measured in `de-DE` it is `300,4 Downloads`.

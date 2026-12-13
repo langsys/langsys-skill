@@ -57,6 +57,11 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   VERIFIED.md records it fixed in (`resolvedIn`). A fix that still holds prints as `STILL
   FIXED` and asks for nothing; it used to print `FIXED … mark resolved` on every run. A recorded
   fix whose defect is back now fails the run as a regression; it used to read as "still open".
+- Rule 2: pass a number as a number, never as text you formatted. The old advice (on older SDKs,
+  format numbers yourself and pass strings) renders `NaN Downloads` on every JS core below 1.7.9
+  once Langsys makes that phrase a plural, and on `langsys-php` 2.2.2 and 2.3.1 `'1,234.5'`
+  renders `1 Download`. Measured on 0.6.5, 0.7.8, 1.7.9 and PHP 2.2.2 and 2.3.1. The core-0.6
+  interpolation guide and the react-intl and vue-i18n migration guides follow.
 
 ## 0.3.5 - 2026-11-24
 
