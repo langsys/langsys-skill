@@ -466,7 +466,7 @@ if (composer && !framework && pkg) {
     prefixNote = 'NUXT_PUBLIC_ for runtimeConfig.public; server-only vars need no prefix';
 } else if (has('react-scripts')) {
     prefixes = ['REACT_APP_']; bundler = 'Create React App';
-} else if (has('vite') || hasFile(/^vite\.config\./)) {
+} else if (pkg && (has('vite') || hasFile(/^vite\.config\./))) {  // no package.json, no JS to read env
     prefixes = ['VITE_']; bundler = 'Vite';
 } else if (pkg) {
     prefixes = []; bundler = 'Node (no prefix required)';
@@ -527,40 +527,45 @@ if (envFiles.length === 0 && !composer) {
     }
 } else {
     const merged = envFiles.map((f) => readText(join(root, f)) ?? '').join('\n');
-    const keys = [...merged.matchAll(/^\s*([A-Z0-9_]*LANGSYS[A-Z0-9_]*)\s*=(.*)$/gim)]
+    // `export NAME=value` is valid in .env (phpdotenv and most loaders accept it).
+    const keys = [...merged.matchAll(/^\s*(?:export\s+)?([A-Z0-9_]*LANGSYS[A-Z0-9_]*)\s*=(.*)$/gim)]
         .map((m) => ({ name: m[1], value: m[2].trim() }));
 
+    // Who reads the env decides what to check, one reader at a time:
+    //  - the PHP SDK, when composer.json declares it: getenv() on
+    //    LANGSYS_PROJECT_ID and LANGSYS_API_KEY, unprefixed, from `.env` (Laravel
+    //    and phpdotenv load `.env`; `.env.local` is a JS convention);
+    //  - a JS client: the bundler's prefixed names.
+    // A name one reader needs is never flagged by the other's check. Rules
+    // keyed on "composer.json present" contradicted each other in a two-SDK app
+    // and fired on composer projects that never use the PHP SDK. The PHP check
+    // runs whether or not any LANGSYS var exists: none at all is its worst case.
+    const PHP_NAMES = ['LANGSYS_PROJECT_ID', 'LANGSYS_API_KEY'];
+    const phpRequire = composer ? { ...composer.require, ...composer['require-dev'] } : {};
+    const phpReads = ['langsys/langsys-php', 'langsys/php-sdk', 'langsys/langsys-php-laravel'].some((p) => phpRequire[p]);
+    if (phpReads) {
+        const dotEnv = readText(join(root, '.env')) ?? '';
+        const missing = PHP_NAMES.filter((n) => !new RegExp(`^\\s*(?:export\\s+)?${n}\\s*=`, 'm').test(dotEnv));
+        if (missing.length) {
+            err(`The PHP SDK reads ${missing.join(' and ')}, which .env does not set`,
+                'It calls getenv() on the unprefixed names, loaded from .env.' +
+                (framework ? ' The JavaScript half keeps its prefixed copies; the PHP half needs these as well.' : ''));
+        }
+        const CLIENT = ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_', 'NUXT_PUBLIC_', 'REACT_APP_'];
+        const exposed = framework ? [] : keys.filter((k) => CLIENT.some((p) => k.name.startsWith(p)));
+        if (exposed.length) {
+            warn(`Env var(s) carry a client prefix in a PHP app: ${exposed.map((k) => k.name).join(', ')}`,
+                 'The PHP SDK never reads them, and a bundler puts a prefixed key into the browser bundle as soon as any script references it. Use the unprefixed names.');
+        }
+    }
+
     if (keys.length === 0) {
-        warn('No LANGSYS_* variables found in .env', `Expected ${prefix}LANGSYS_PROJECT_ID and ${prefix}LANGSYS_API_KEY`);
+        // With the PHP SDK declared its error above already names its pair; the
+        // JavaScript half, if any, still needs its own.
+        if (!phpReads) warn('No LANGSYS_* variables found in .env', `Expected ${prefix}LANGSYS_PROJECT_ID and ${prefix}LANGSYS_API_KEY`);
+        else if (framework && prefix) warn('No LANGSYS_* variables for the JavaScript half', `Expected ${prefix}LANGSYS_PROJECT_ID and ${prefix}LANGSYS_API_KEY as well`);
     } else {
         ok(`Found ${keys.length} Langsys env var(s) in ${envFiles.join(', ')}`);
-
-        // Who reads the env decides what to check, one reader at a time:
-        //  - the PHP SDK, when composer.json declares it: getenv() on
-        //    LANGSYS_PROJECT_ID and LANGSYS_API_KEY, unprefixed, from `.env` (Laravel
-        //    and phpdotenv load `.env`; `.env.local` is a JS convention);
-        //  - a JS client: the bundler's prefixed names.
-        // A name one reader needs is never flagged by the other's check. Rules
-        // keyed on "composer.json present" contradicted each other in a two-SDK app
-        // and fired on composer projects that never use the PHP SDK.
-        const PHP_NAMES = ['LANGSYS_PROJECT_ID', 'LANGSYS_API_KEY'];
-        const phpRequire = composer ? { ...composer.require, ...composer['require-dev'] } : {};
-        const phpReads = ['langsys/langsys-php', 'langsys/php-sdk', 'langsys/langsys-php-laravel'].some((p) => phpRequire[p]);
-        if (phpReads) {
-            const dotEnv = readText(join(root, '.env')) ?? '';
-            const missing = PHP_NAMES.filter((n) => !new RegExp(`^\\s*${n}\\s*=`, 'm').test(dotEnv));
-            if (missing.length) {
-                err(`The PHP SDK reads ${missing.join(' and ')}, which .env does not set`,
-                    'It calls getenv() on the unprefixed names, loaded from .env.' +
-                    (framework ? ' The JavaScript half keeps its prefixed copies; the PHP half needs these as well.' : ''));
-            }
-            const CLIENT = ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_', 'NUXT_PUBLIC_', 'REACT_APP_'];
-            const exposed = framework ? [] : keys.filter((k) => CLIENT.some((p) => k.name.startsWith(p)));
-            if (exposed.length) {
-                warn(`Env var(s) carry a client prefix in a PHP app: ${exposed.map((k) => k.name).join(', ')}`,
-                     'The PHP SDK never reads them, and a bundler puts a prefixed key into the browser bundle as soon as any script references it. Use the unprefixed names.');
-            }
-        }
 
         if (prefixes && prefixes.length) {
             // Server-only usage legitimately needs no prefix, so an unprefixed var

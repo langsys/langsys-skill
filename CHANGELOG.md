@@ -43,7 +43,9 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   be in `.env`, unprefixed (an error otherwise, `.env.local` not counting), and the client-prefix
   check leaves those two names alone; a JS client's names must carry its bundler's prefix. In a
   PHP-only app a client-prefixed copy is flagged, since PHP never reads it and a bundler would ship
-  it to the browser. A `composer.json` without the PHP SDK draws no PHP check. An empty
+  it to the browser. A `composer.json` without the PHP SDK draws no PHP check. The PHP check runs even when
+  no LANGSYS var exists (no `.env` is an error, not a warning), `export NAME=` lines count, and
+  a leftover `vite.config` with no `package.json` is not a Vite client. An empty
   project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
   `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.

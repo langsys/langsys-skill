@@ -875,6 +875,24 @@ test('doctor checks the names the PHP SDK reads: unprefixed LANGSYS_PROJECT_ID a
         const l = run(local);
         rmSync(local, { recursive: true, force: true });
         assert.match(l, /✗[^\n]*The PHP SDK reads/, `names only in .env.local are not loaded by PHP:\n${l}`);
+        // No .env at all is the worst case, not a pass.
+        const none = project({ vite: '^5.0.0' }, { 'composer.json': composer });
+        const n = run(none);
+        rmSync(none, { recursive: true, force: true });
+        assert.match(n, /✗[^\n]*The PHP SDK reads LANGSYS_PROJECT_ID and LANGSYS_API_KEY/, `no .env must be an error:\n${n}`);
+        // `export NAME=` is valid .env syntax.
+        const exp = project({ vite: '^5.0.0' }, { 'composer.json': composer, '.env': 'export LANGSYS_PROJECT_ID=a\nexport LANGSYS_API_KEY=b\n' });
+        const e = run(exp);
+        rmSync(exp, { recursive: true, force: true });
+        assert.ok(!/The PHP SDK reads|No LANGSYS_\* variables/.test(e), `export lines are read:\n${e}`);
+        // A leftover vite.config with no package.json is no JS client.
+        const stray = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
+        writeFileSync(join(stray, 'composer.json'), composer);
+        writeFileSync(join(stray, 'vite.config.js'), 'export default {};\n');
+        writeFileSync(join(stray, '.env'), 'LANGSYS_PROJECT_ID=a\nLANGSYS_API_KEY=b\nLANGSYS_WRITE_KEY=c\n');
+        const v = run(stray);
+        rmSync(stray, { recursive: true, force: true });
+        assert.ok(!/client-visible prefix|Bundler: Vite/.test(v), `no package.json, no Vite client:\n${v}`);
         // NEGATIVE: the correct PHP setup draws none of it.
         const c = run(right);
         assert.ok(!/The PHP SDK reads|client prefix in a PHP app|client-visible prefix/.test(c), `a correct PHP .env is clean:\n${c}`);
