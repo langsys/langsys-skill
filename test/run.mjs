@@ -1799,6 +1799,9 @@ test('a tool piped into a slow reader delivers all of its output', () => {
     // before the pipe took it all: `scan --json` on 300 components delivered 512
     // of ~70,000 bytes to a reader that started 0.3 s late. Agents read these
     // tools through a pipe. flush-stdio.mjs makes stdout synchronous.
+    // It can only fail on macOS: Linux pipes are already synchronous, so on a
+    // Linux CI runner it passes either way. The first-import test below is the
+    // guard there.
     const dir = mkdtempSync(join(tmpdir(), 'langsys-pipe-'));
     try {
         writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { react: '^18.0.0' } }));
