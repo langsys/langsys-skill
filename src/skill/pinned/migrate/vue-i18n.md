@@ -135,7 +135,7 @@ Locale in Pinia already? Use `refToLocaleSource(localeRef)` rather than creating
 
 **`v-t` directive** has no equivalent; convert to an interpolation.
 
-**Number/date formatters** (`$n`, `$d`, with `numberFormats` / `datetimeFormats` config) are not part of Langsys. Pass a date into `params` as the string `Intl.DateTimeFormat` returns: once Langsys gives a sentence plural or gender forms, a raw `Date` prints as JSON in a template. Pass a count, a number a noun beside it agrees with, as a `number`, never as the string `Intl.NumberFormat` returns: a formatted string renders `NaN` once Langsys makes the sentence a plural on it, while a number only loses its grouping. An amount no noun agrees with, such as a total with its currency, may go in as the formatted string ([rule 2](../../SKILL.md)).
+**Number/date formatters** (`$n`, `$d`, with `numberFormats` / `datetimeFormats` config) are not part of Langsys. Pass a date into `params` as the string `Intl.DateTimeFormat` returns: once Langsys gives a sentence plural or gender forms, a raw `Date` prints as JSON in a template. Pass a count, a number a noun beside it agrees with, as a `number`, never as the string `Intl.NumberFormat` returns: a formatted string renders `NaN` once Langsys makes the sentence a plural on it, while a number renders formatted. An amount no noun agrees with, such as a total with its currency, may go in as the formatted string ([rule 2](../../SKILL.md)).
 
 ## Verify
 

@@ -40,7 +40,7 @@ A `select` whose branches say different things in the source language (`{platfor
 | `defineMessages({ … })` | delete — phrases live at the call site |
 | `<IntlProvider locale messages>` | `LangsysGate` calling `LangsysApp.init()` |
 | `intl.locale` | `useCurrentLocale()` |
-| `<FormattedNumber value={n} />` | a count goes in as the number itself (`t('{n} items', 'Cart', { n })`): a formatted string renders `NaN` once Langsys makes the sentence a plural on it, while a number only loses its grouping. An amount no noun agrees with goes in formatted (`t('Total: {total}', 'Cart', { total: nf.format(total) })`) ([rule 2](../../SKILL.md)) |
+| `<FormattedNumber value={n} />` | a count goes in as the number itself (`t('{n} items', 'Cart', { n })`): a formatted string renders `NaN` once Langsys makes the sentence a plural on it, while a number renders formatted. An amount no noun agrees with goes in formatted (`t('Total: {total}', 'Cart', { total: nf.format(total) })`) ([rule 2](../../SKILL.md)) |
 | `<FormattedDate value={d} />` | keep `Intl.DateTimeFormat` directly; in a sentence, pass the formatted string (`t('Sent on {d}', 'Cat', { d: df.format(sent) })`). A raw `Date` breaks the render on core 0.6 once the sentence has plural or gender forms |
 
 ## `defineMessages` is your resolution table

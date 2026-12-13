@@ -2002,3 +2002,8 @@ verbatim". Code checks only that the ICU parses and every placeholder survives
 (`OpenRouterTranslationEngine::_promotionRuling`), not what the selector holds. So rule 2 asks
 for a count as a number, and leaves dates, codes and prices shown with their currency as
 formatted text. `{amount} credits` counts: the noun agrees, so it is promoted.
+
+**The count vs another number inside a plural** (2026-12-12, `interpolate('{n, plural, one {# Datei,
+{size} MB} other {# Dateien, {size} MB}}', { n: 1234, size: 1234.5 }, 'de-de')`): 0.6.5 and 0.7.3
+`1.234 Dateien, 1234.5 MB`; 0.7.8 and 1.7.9 `1.234 Dateien, 1.234,5 MB`. The count (`#`) is
+formatted on every core; only another number is unformatted below 0.7.4.
