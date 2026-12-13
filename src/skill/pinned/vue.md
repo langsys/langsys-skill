@@ -107,7 +107,7 @@ Note `{name}` inside the `t()` string stays single-brace — Vue only consumes `
 
 ## 5. Markup — pick the right component
 
-Full decision procedure: [core/choosing-primitives.md](./core-0.6/choosing-primitives.md).
+Full decision procedure: [core-0.6/choosing-primitives.md](./core-0.6/choosing-primitives.md).
 
 ### `<Phrase>` — one sentence containing inline markup
 

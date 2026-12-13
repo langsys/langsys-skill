@@ -580,11 +580,13 @@ const framework =
     has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte' : pkg ? 'vanilla' : null;
 
 const metaFramework =
-    has('next') ? { name: 'Next.js', track: 'ssr/nextjs.md' }
-    : has('nuxt') ? { name: 'Nuxt', track: 'ssr/nuxt.md' }
-    : has('@sveltejs/kit') ? { name: 'SvelteKit', track: 'ssr/sveltekit.md' }
-    : Object.keys(deps).some((d) => d.startsWith('@remix-run/')) ? { name: 'Remix', track: 'ssr/nextjs.md' }
-    : composer ? { name: 'PHP (server-rendered by default)', track: 'ssr/php.md' }
+    has('next') ? { name: 'Next.js', track: 'pinned/ssr-nextjs.md' }
+    : has('nuxt') ? { name: 'Nuxt', track: 'pinned/ssr-nuxt.md' }
+    // SvelteKit and PHP server rendering live in those SDKs' own skills, which
+    // the language tracks below already name.
+    : has('@sveltejs/kit') ? { name: 'SvelteKit', track: null }
+    : Object.keys(deps).some((d) => d.startsWith('@remix-run/')) ? { name: 'Remix', track: 'pinned/ssr-nextjs.md' }
+    : composer ? { name: 'PHP (server-rendered by default)', track: null }
     : null;
 
 const prefixes =
@@ -606,23 +608,23 @@ const BUNDLER_NOTE = {
 };
 
 const INCUMBENTS = [
-    { dep: 'i18next', name: 'i18next', track: 'migrate/i18next.md' },
-    { dep: 'react-i18next', name: 'react-i18next', track: 'migrate/i18next.md' },
-    { dep: 'react-intl', name: 'react-intl', track: 'migrate/react-intl.md' },
-    { dep: 'vue-i18n', name: 'vue-i18n', track: 'migrate/vue-i18n.md' },
-    { dep: 'next-intl', name: 'next-intl', track: 'migrate/_method.md' },
-    { dep: 'svelte-i18n', name: 'svelte-i18n', track: 'migrate/_method.md' },
-    { dep: '@inlang/paraglide-js', name: 'Paraglide', track: 'migrate/_method.md' },
+    { dep: 'i18next', name: 'i18next', track: 'pinned/migrate/i18next.md' },
+    { dep: 'react-i18next', name: 'react-i18next', track: 'pinned/migrate/i18next.md' },
+    { dep: 'react-intl', name: 'react-intl', track: 'pinned/migrate/react-intl.md' },
+    { dep: 'vue-i18n', name: 'vue-i18n', track: 'pinned/migrate/vue-i18n.md' },
+    { dep: 'next-intl', name: 'next-intl', track: 'pinned/migrate/_method.md' },
+    { dep: 'svelte-i18n', name: 'svelte-i18n', track: 'pinned/migrate/_method.md' },
+    { dep: '@inlang/paraglide-js', name: 'Paraglide', track: 'pinned/migrate/_method.md' },
 ];
 const incumbents = INCUMBENTS.filter((i) => has(i.dep));
 for (const d of Object.keys(deps)) {
     if (d.startsWith('@formatjs/') && !incumbents.some((i) => i.name === 'react-intl')) {
-        incumbents.push({ dep: d, name: '@formatjs/*', track: 'migrate/react-intl.md' });
+        incumbents.push({ dep: d, name: '@formatjs/*', track: 'pinned/migrate/react-intl.md' });
         break;
     }
 }
 if (phpDeps['laravel/framework'] || existsSync(join(projectRoot, 'resources/lang')) || existsSync(join(projectRoot, 'lang'))) {
-    incumbents.push({ dep: 'laravel', name: 'Laravel translation files', track: 'migrate/_method.md' });
+    incumbents.push({ dep: 'laravel', name: 'Laravel translation files', track: 'pinned/migrate/_method.md' });
 }
 
 /**
@@ -874,7 +876,7 @@ for (const h of hazards) bump(hazardsByRule, h.rule);
  * Which core a React or Vue app will run: 'core07', 'core06', or 'unknown'.
  *
  * React 0.7+ and Vue 0.3+ run on core 0.7 or 1.x ('core07' covers both), which
- * the pinned integrate/ guides and the migrate/ codemods (core 0.6 only) do not
+ * the pinned React and Vue guides and the pinned migrate/ guides (core 0.6 only) do not
  * describe; React 1.7.1 and Vue 1.3.3 are on core 1.7.9. Decided, in order, by:
  * the installed binding (searching parent node_modules too, since a workspace
  * hoists it); else the range package.json declares, since `^0.6.7` installs 0.6;
@@ -902,24 +904,47 @@ const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : nul
 
 // Built as before; on core 0.7 or 1.x only the React/Vue pieces are swapped, so the
 // PHP side of a two-SDK project (composer, Laravel files) keeps its own tracks.
-const JS_SSR_TRACKS = new Set(['ssr/nextjs.md', 'ssr/nuxt.md']);
-const JS_MIGRATE_TRACKS = new Set(['migrate/i18next.md', 'migrate/react-intl.md', 'migrate/vue-i18n.md']);
+// A track is a file in this payload (`pinned/react.md`), an installed skill by
+// name (`langsys-svelte`), a file inside one (`langsys-typescript primitives.md`),
+// or a package's README. The same routing as sdk-versions.md: React 0.6.7 and
+// Vue 0.2.1 keep their pinned guides; Svelte, TypeScript and PHP have their own
+// skills; Laravel keeps pinned/laravel.md because it installs PHP SDK 1.3.x.
+const JS_SSR_TRACKS = new Set(['pinned/ssr-nextjs.md', 'pinned/ssr-nuxt.md']);
+const JS_MIGRATE_TRACKS = new Set(['pinned/migrate/i18next.md', 'pinned/migrate/react-intl.md', 'pinned/migrate/vue-i18n.md']);
+const laravel = Boolean(phpDeps['laravel/framework']);
+const PINNED_BINDING = { 'langsys-js-react': 'pinned/react.md', 'langsys-js-vue': 'pinned/vue.md' };
 const tracks = [];
 if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
 else if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
-else if (recommended) tracks.push(`integrate/${framework === 'vanilla' ? 'vanilla-ts' : framework}.md`);
-if (composer) tracks.push('integrate/php.md');
+else if (bindingRoute === 'core06') tracks.push(PINNED_BINDING[recommended]);
+else if (framework === 'svelte') tracks.push('langsys-typescript', 'langsys-svelte');
+else if (recommended) tracks.push('langsys-typescript');
+if (composer) tracks.push(laravel ? 'pinned/laravel.md' : 'langsys-php');
 if (metaFramework?.track) {
     if (bindingRoute === 'core07' && JS_SSR_TRACKS.has(metaFramework.track)) tracks.push(`${recommended} README-SSR`);
     else if (!(bindingRoute === 'unknown' && JS_SSR_TRACKS.has(metaFramework.track))) tracks.push(metaFramework.track);
 }
+// The pinned migrate/ guides are the core 0.6 codemod route. React and Vue
+// decide by their binding; Svelte and plain TypeScript install core 0.7 or 1.x,
+// whose skill's legacyKeys path replaces them. Laravel's translation files keep
+// the method guide.
+const jsRoute = bindingRoute ?? (framework === 'svelte' || framework === 'vanilla' ? 'core07' : null);
 for (const i of incumbents) {
     let t = i.track;
-    if (bindingRoute && bindingRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'migrate/_method.md' && i.dep !== 'laravel'))) {
-        t = bindingRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
+    if (jsRoute && jsRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'pinned/migrate/_method.md' && i.dep !== 'laravel'))) {
+        t = jsRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
     }
     if (t && !tracks.includes(t)) tracks.push(t);
 }
+
+// Where the primitive choice and the rendering decision are written for this
+// project's core. Never the other core's: their rules differ silently.
+const primitivesGuide = bindingRoute === 'core06' ? 'pinned/core-0.6/choosing-primitives.md'
+    : !recommended && composer ? 'the langsys-php skill'
+    : 'langsys-typescript primitives.md';
+const renderingGuide = framework === 'svelte' ? 'langsys-svelte sveltekit.md'
+    : bindingRoute === 'core06' ? 'pinned/core-0.6/rendering-mode.md'
+    : 'langsys-typescript server-rendering.md';
 
 const profile = {
     root,
@@ -950,7 +975,7 @@ const BLIND_SPOTS = [
     'Bare string literals in .ts/.js are not counted as SITES — nothing reliably separates a user-visible string from a CSS class or an API path. Files holding several of them are reported under CONTENT MODULES as a magnitude instead, because staying silent understated real projects by roughly half.',
     'Text assembled at runtime, or supplied by a server or CMS, is invisible to a static scan.',
     'Site counts are an upper bound on WORK, not an estimate of translation cost. Cost is the deduplicated phrase count, and dedup happens at registration.',
-    'The primitive shown is the FIRST decision only. Whether a <Phrase> should nest inside a <Translate> is a separate decision this tool does not make (see core/choosing-primitives.md).',
+    `The primitive shown is the FIRST decision only. Whether a <Phrase> should nest inside a <Translate> is a separate decision this tool does not make (see ${primitivesGuide}).`,
 ];
 
 if (asJson) {
@@ -1017,7 +1042,7 @@ if (profile.prerender) {
     console.log(`    Public site? Prefer a runtime adapter — only SSR puts CURRENT`);
     console.log(`    translations in crawlable HTML, which is the whole point of a realtime`);
     console.log(`    translation manager. App behind a login? Client-only with a ready gate`);
-    console.log(`    is simpler and loses nothing. See core/rendering-mode.md.`);
+    console.log(`    is simpler and loses nothing. See ${renderingGuide}.`);
 }
 
 if (profile.blocker) {
@@ -1143,9 +1168,9 @@ for (const b of BLIND_SPOTS) {
 H('NEXT');
 console.log(`  1. Run doctor to check env, key type and SDK versions:`);
 console.log(`       npx langsys-doctor`);
-console.log(`  2. Read core/choosing-primitives.md before converting anything — the`);
+console.log(`  2. Read ${primitivesGuide} before converting anything — the`);
 console.log(`     ${byKind.Phrase + byKind.Translate} judgement site(s) above are where integrations go wrong.`);
-console.log(`  3. Follow: ${tracks.length ? tracks.join(' + ') : 'detect.md (route undetermined)'}`);
+console.log(`  3. Follow: ${tracks.length ? tracks.join(' + ') : 'choosing-sdks.md (route undetermined)'}`);
 console.log(`  4. Verify with verify.md — inspect the REGISTERED PHRASE SET, not just the page.\n`);
 
 process.exit(0);

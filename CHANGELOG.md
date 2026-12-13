@@ -13,6 +13,17 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 ## Unreleased
 
+- `scan` names guides that exist. Its tracks and NEXT steps still used the old layout
+  (`integrate/svelte.md`, `integrate/vanilla-ts.md`, `integrate/php.md`, `ssr/sveltekit.md`,
+  `ssr/php.md`, `core/choosing-primitives.md`, `core/rendering-mode.md`, `detect.md`), most of them
+  gone since Svelte, TypeScript and PHP guidance moved into each SDK's skill. Routing now follows
+  `sdk-versions.md`: React 0.6.7 and Vue 0.2.1 keep `pinned/react.md` and `pinned/vue.md` (and
+  `pinned/ssr-*.md`, `pinned/migrate/`); Svelte reads `langsys-typescript` and `langsys-svelte`;
+  plain TypeScript reads `langsys-typescript`; PHP reads `langsys-php`; Laravel reads
+  `pinned/laravel.md`. The primitives and rendering steps name the guide for the project's core.
+  A SvelteKit or plain TypeScript app migrating from svelte-i18n, Paraglide or i18next is sent
+  to the core skill's `migration.md` (legacyKeys), not the core 0.6 codemod guide. A test runs
+  ten project shapes and fails on any guide scan names that does not exist.
 - `scan`, `doctor`, the installer, and the checks no longer lose output when piped. On macOS
   Node writes to a pipe asynchronously, and `process.exit()` quit before the pipe took it: `scan
   --json` on 300 components delivered 512 of about 70,000 bytes to a reader that started 0.3 s

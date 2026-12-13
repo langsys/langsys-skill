@@ -673,18 +673,70 @@ test('scan routes React by the binding it will run: core 0.7 by default, the pin
         assert.ok(a.includes('langsys-typescript'), `fresh React must route to the core skill: ${a}`);
         assert.ok(a.includes('langsys-js-react README-SSR'), 'with the SSR README for Next.js');
         assert.ok(a.some((t) => /migration\.md/.test(t)), 'and the core skill\'s migration path');
-        assert.ok(!a.some((t) => /^integrate\/|^migrate\//.test(t)), `no core-0.6 track: ${a}`);
+        assert.ok(!a.some((t) => /^pinned\//.test(t)), `no core-0.6 track: ${a}`);
 
         const b = scanTracks(old);
-        assert.ok(b.includes('integrate/react.md') && b.includes('migrate/i18next.md'),
+        assert.ok(b.includes('pinned/react.md') && b.includes('pinned/migrate/i18next.md'),
             `React 0.6.7 keeps the pinned tracks: ${b}`);
         assert.ok(!b.includes('langsys-typescript'), 'and is never sent to the core 0.7 skill');
 
         const c = scanTracks(vue);
-        assert.ok(c.includes('langsys-typescript') && !c.includes('migrate/vue-i18n.md'),
+        assert.ok(c.includes('langsys-typescript') && !c.includes('pinned/migrate/vue-i18n.md'),
             `Vue 0.3.0 routes to the core skill: ${c}`);
     } finally {
         for (const d of [fresh, old, vue]) rmSync(d, { recursive: true, force: true });
+    }
+});
+
+test('every guide scan names exists: a payload file, an installed skill, or a package README', () => {
+    // scan kept naming integrate/svelte.md, integrate/php.md, ssr/sveltekit.md,
+    // core/choosing-primitives.md and detect.md long after the payload dropped
+    // them: Svelte, TypeScript and PHP guidance moved into each SDK's own skill.
+    const SKILLS = new Set(['langsys-typescript', 'langsys-svelte', 'langsys-php']);
+    const PKGS = new Set(['langsys-js-react', 'langsys-js-vue', 'langsys-js-svelte', 'langsys-js-typescript']);
+    const resolves = (track) => {
+        const t = track.replace(/\s*\(.*\)$/, '');
+        const [head, rest] = t.split(' ');
+        if (SKILLS.has(head)) return true;                       // a skill, or a file in it
+        if (PKGS.has(head) && /^README(-SSR)?$/.test(rest)) return true;
+        if (head === 'the' && SKILLS.has(rest) ) return true;     // "the langsys-php skill"
+        return existsSync(join(root, 'src/skill', t));
+    };
+    const fixtures = {
+        'React fresh + Next + i18next': project({ react: '^18.0.0', next: '^14.0.0', 'react-i18next': '^14.0.0' }, {}),
+        'React 0.6.7 + Next + react-intl': project({ react: '^18.0.0', next: '^14.0.0', 'react-intl': '^6.0.0', 'langsys-js-react': '^0.6.7' }, {}),
+        'Vue 0.2.1 + Nuxt + vue-i18n': project({ vue: '^3.4.0', nuxt: '^3.0.0', 'vue-i18n': '^9.0.0', 'langsys-js-vue': '0.2.1' }, {}),
+        'Vue 1.x + Nuxt': project({ vue: '^3.4.0', nuxt: '^3.0.0', 'langsys-js-vue': '^1.3.3' }, {}),
+        'SvelteKit + svelte-i18n, prerendered': project({ svelte: '^5.0.0', '@sveltejs/kit': '^2.0.0', 'svelte-i18n': '^4.0.0', '@sveltejs/adapter-static': '^3.0.0' },
+            { 'src/routes/+layout.ts': 'export const prerender = true;\n' }),
+        'plain TypeScript': project({ typescript: '^5.0.0' }, {}),
+        'Remix': project({ react: '^18.0.0', '@remix-run/react': '^2.0.0' }, {}),
+        'Laravel + React': project({ react: '^18.2.0' }, { 'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }) }),
+        'unknown React range': project({ react: '^18.0.0', 'langsys-js-react': 'workspace:*' }, {}),
+    };
+    const phpOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
+    writeFileSync(join(phpOnly, 'composer.json'), JSON.stringify({ require: { php: '^8.2' } }));
+    fixtures['PHP only'] = phpOnly;
+    try {
+        for (const [label, dir] of Object.entries(fixtures)) {
+            const run = (args) => execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, ...args],
+                { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+            const { tracks } = JSON.parse(run(['--json'])).profile;
+            assert.ok(tracks.length, `${label}: scan named no track`);
+            for (const t of tracks) assert.ok(resolves(t), `${label}: track "${t}" names nothing that exists`);
+            // A project on core 0.7 or 1.x is never sent to a core 0.6 codemod guide.
+            if (!/0\.6\.7|0\.2\.1|Laravel/.test(label)) {
+                assert.ok(!tracks.some((t) => t.startsWith('pinned/migrate/')), `${label}: a core 0.6 migration guide on a newer core: ${tracks}`);
+            }
+            // The prose names guides too: step 2, step 3, step 4, and the prerender note.
+            const text = run([]);
+            const named = [...text.matchAll(/(?:Read|See|with) ((?:the )?[\w./-]+(?: [\w./-]+\.md)?)/g)].map((m) => m[1])
+                .filter((n) => /\.md$|^langsys-|^the langsys-/.test(n));
+            for (const n of named) assert.ok(resolves(n.replace(/ skill$/, '')), `${label}: scan's text names "${n}", which does not exist`);
+            assert.ok(!/core\/|integrate\/|ssr\/|detect\.md/.test(text), `${label}: an old-layout path survives in the text`);
+        }
+    } finally {
+        for (const d of Object.values(fixtures)) rmSync(d, { recursive: true, force: true });
     }
 });
 
@@ -700,9 +752,9 @@ test('scan routes the 1.x bindings like 0.7: installed, declared, and Vue 1.x', 
     try {
         const a = scanTracks(installed);
         assert.ok(a.includes('langsys-typescript'), `React 1.7.1 routes to the core skill: ${a}`);
-        assert.ok(!a.some((t) => /^integrate\/|^migrate\//.test(t)), `no core-0.6 track: ${a}`);
+        assert.ok(!a.some((t) => /^pinned\//.test(t)), `no core-0.6 track: ${a}`);
         const b = scanTracks(declared);
-        assert.ok(b.includes('langsys-typescript') && !b.includes('migrate/vue-i18n.md'),
+        assert.ok(b.includes('langsys-typescript') && !b.includes('pinned/migrate/vue-i18n.md'),
             `a declared Vue ^1.3.3 routes to the core skill: ${b}`);
     } finally {
         for (const d of [installed, declared]) rmSync(d, { recursive: true, force: true });
@@ -728,22 +780,22 @@ test('scan: a declared, hoisted or PHP-paired React binding keeps the route its 
     const unknown = project({ react: '^18.0.0', next: '^14.0.0', 'langsys-js-react': 'workspace:*' }, {});
     try {
         const a = scanTracks(declared);
-        assert.ok(a.includes('integrate/react.md') && a.includes('migrate/i18next.md') && !a.includes('langsys-typescript'),
+        assert.ok(a.includes('pinned/react.md') && a.includes('pinned/migrate/i18next.md') && !a.includes('langsys-typescript'),
             `a declared ^0.6.7 is core 0.6 before install: ${a}`);
 
         const b = scanTracks(join(mono, 'apps/web'));
-        assert.ok(b.includes('integrate/react.md') && !b.includes('langsys-typescript'),
+        assert.ok(b.includes('pinned/react.md') && !b.includes('langsys-typescript'),
             `a binding hoisted to the workspace root is found: ${b}`);
 
         const c = scanTracks(laravel);
         assert.ok(c.includes('langsys-typescript'), `the React half is on core 0.7: ${c}`);
-        assert.ok(c.includes('integrate/php.md') && c.includes('ssr/php.md'), `the PHP half keeps its tracks: ${c}`);
-        assert.ok(c.includes('migrate/_method.md'), 'the Laravel translation files keep their migration track');
+        assert.ok(c.includes('pinned/laravel.md'), `the Laravel half keeps its pinned guide: ${c}`);
+        assert.ok(c.includes('pinned/migrate/_method.md'), 'the Laravel translation files keep their migration track');
         assert.ok(!c.some((t) => /README-SSR/.test(t)), 'a PHP server render is not the JS SSR README');
 
         const d = scanTracks(unknown);
         assert.ok(d.some((t) => /^sdk-versions\.md/.test(t)), `an unreadable range asks for a check: ${d}`);
-        assert.ok(!d.includes('langsys-typescript') && !d.includes('integrate/react.md') && !d.includes('ssr/nextjs.md'),
+        assert.ok(!d.includes('langsys-typescript') && !d.includes('pinned/react.md') && !d.includes('pinned/ssr-nextjs.md'),
             `and guesses neither core: ${d}`);
 
         // A lower bound installs the newest it admits, so its first number is not the version.
@@ -1376,7 +1428,7 @@ test('scan explains WHY prerendering is a trap, not just that it was detected', 
         { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     assert.match(out, /snapshot/i);
     assert.match(out, /nobody reports it/i);
-    assert.match(out, /rendering-mode\.md/);
+    assert.match(out, /langsys-svelte sveltekit\.md/);
 });
 
 // ── Langsys MCP awareness ────────────────────────────────────────────────────

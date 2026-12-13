@@ -131,7 +131,7 @@ Positional placeholders (`{0}`, `%s`) must become **named** ones. Translators ne
 </Phrase>
 ```
 
-`<Trans>` exists in i18next/react-intl for exactly the reason `<Phrase>` exists in Langsys: a sentence containing inline markup must stay **one** translatable unit. Mapping it to `<Translate>` splits it at every tag boundary and shreds every sentence it was protecting — and breaks pluralization in Russian, Arabic, and Polish. See [core/choosing-primitives.md](../core-0.6/choosing-primitives.md).
+`<Trans>` exists in i18next/react-intl for exactly the reason `<Phrase>` exists in Langsys: a sentence containing inline markup must stay **one** translatable unit. Mapping it to `<Translate>` splits it at every tag boundary and shreds every sentence it was protecting — and breaks pluralization in Russian, Arabic, and Polish. See [core-0.6/choosing-primitives.md](../core-0.6/choosing-primitives.md).
 
 ### Plurals
 

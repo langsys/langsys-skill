@@ -4,7 +4,7 @@
 > A project on another version reads that package's own README instead —
 > [why](../README.md).
 
-Read [_method.md](./_method.md) first, and [integrate/vue.md](../vue.md) for the Vue-specific reactivity rules.
+Read [_method.md](./_method.md) first, and [pinned/vue.md](../vue.md) for the Vue-specific reactivity rules.
 
 ## Detect
 

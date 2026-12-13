@@ -81,7 +81,7 @@
 
 
 
-Read [integrate/react.md](./react.md) first. This adds the server half.
+Read [pinned/react.md](./react.md) first. This adds the server half.
 
 > **Decide the rendering mode first: [core/rendering-mode.md](./core-0.6/rendering-mode.md).**
 > Public site → SSR; app behind a login → client-only with a ready gate, and skip this track.

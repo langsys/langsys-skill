@@ -90,7 +90,7 @@ Placeholder names are type-checked against the phrase literal: a missing or extr
 
 ## 5. Markup — pick the right component
 
-Full decision procedure: [core/choosing-primitives.md](./core-0.6/choosing-primitives.md).
+Full decision procedure: [core-0.6/choosing-primitives.md](./core-0.6/choosing-primitives.md).
 
 ### `<Phrase>` — one sentence containing inline markup
 

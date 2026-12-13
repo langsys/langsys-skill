@@ -161,7 +161,7 @@ The sentence went through `<Translate>` when it needed `<Phrase>`.
 </Phrase>
 ```
 
-See [core/choosing-primitives.md](./choosing-primitives.md).
+See [core-0.6/choosing-primitives.md](./choosing-primitives.md).
 
 ## Plurals are wrong in Russian / Arabic / Polish (fine in English)
 
