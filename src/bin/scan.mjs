@@ -905,19 +905,26 @@ const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3],
  * then an exact pin in package.json. A caret or tilde range with no install and
  * no lock is null: a fresh install takes the newest version it admits.
  */
-function resolvedVersion(name) {
+function resolvedVersion(name) { return resolveFrom(name)?.version ?? null; }
+/**
+ * resolvedVersion, plus where it was found: `{ version, dir, lock }`, where `dir`
+ * holds the node_modules or package-lock.json that answered and `lock` is that
+ * parsed lock (null for an install or a pin).
+ */
+function resolveFrom(name) {
     for (let dir = projectRoot; ; dir = dirname(dir)) {
         const inst = readJsonSafe(join(dir, 'node_modules', name, 'package.json'));
-        if (inst?.version) return String(inst.version);
+        if (inst?.version) return { version: String(inst.version), dir, lock: null };
         const lock = readJsonSafe(join(dir, 'package-lock.json'));
         // A v1 lock records a git or file: dependency's source here, not a version.
         const locked = lock?.packages?.[`node_modules/${name}`]?.version ?? lock?.dependencies?.[name]?.version;
-        if (/^\d+\.\d+\.\d+/.test(String(locked ?? ''))) return String(locked);
+        if (isSemver(locked)) return { version: String(locked), dir, lock };
         if (dirname(dir) === dir) break;
     }
     const m = has(name) && String(deps[name]).trim().match(/^=?v?(\d+\.\d+\.\d+)$/);
-    return m ? m[1] : null;
+    return m ? { version: m[1], dir: null, lock: null } : null;
 }
+function isSemver(v) { return /^\d+\.\d+\.\d+/.test(String(v ?? '')); }
 function bindingCore(name) {
     const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
     const v = resolvedVersion(name);
@@ -962,25 +969,43 @@ const laravel = Boolean(phpDeps['laravel/framework']);
 const PINNED_BINDING = { 'langsys-js-react': ['pinned/react.md', '0.6.7'], 'langsys-js-vue': ['pinned/vue.md', '0.2.1'] };
 // Releases on core 0.7 that ship no skill/ (checked with npm pack; Svelte 4.0.2+
 // and core 0.7.1+ do). Only an exact install, lock or pin lands on one. Svelte
-// 4.0.0 still gets langsys-typescript: it declares core ^0.7.0, which installs
-// the newest 0.7.x, and that ships the core skill.
+// 4.0.0 gets langsys-typescript unless its own core resolved to 0.7.0.
 const NO_SKILL = { 'langsys-js-svelte': '4.0.0', 'langsys-js-typescript': '0.7.0' };
 const CORE = 'langsys-js-typescript';
-// The core a binding resolved: its nested copy (on disk, then in the lock), else
-// the hoisted one. A binding installed while core 0.7.0 was the newest keeps
-// 0.7.0 after later upgrades, since 0.7.0 still satisfies ^0.7.0.
-function resolvedCore() {
-    if (recommended === CORE) return bindingVersion;
-    for (let dir = projectRoot; ; dir = dirname(dir)) {
-        const nested = readJsonSafe(join(dir, 'node_modules', recommended, 'node_modules', CORE, 'package.json'))?.version
-            ?? readJsonSafe(join(dir, 'package-lock.json'))?.packages?.[`node_modules/${recommended}/node_modules/${CORE}`]?.version;
+/**
+ * The core Svelte 4.0.0 resolved, found the way Node finds it: the copy nested
+ * under the binding that resolved, then node_modules from that directory up;
+ * from a lock, its nested entry (v2/v3 or v1 form), then its top-level one.
+ * Svelte 4.0.0 is the only binding whose range admits core 0.7.0 (`^0.7.0`;
+ * every later binding declares ^0.7.1 or above, per npm view), and an app that
+ * installed it while 0.7.0 was the newest core keeps 0.7.0 after upgrading.
+ * With no install and no lock, a fresh install takes the newest 0.7.x: null.
+ */
+function svelteCore() {
+    const b = resolveFrom(recommended);
+    if (b?.lock) {
+        const l = b.lock;
+        const v = l.packages?.[`node_modules/${recommended}/node_modules/${CORE}`]?.version
+            ?? l.dependencies?.[recommended]?.dependencies?.[CORE]?.version
+            ?? l.packages?.[`node_modules/${CORE}`]?.version ?? l.dependencies?.[CORE]?.version;
+        return isSemver(v) ? String(v) : null;
+    }
+    if (b?.dir) {
+        const nested = readJsonSafe(join(b.dir, 'node_modules', recommended, 'node_modules', CORE, 'package.json'))?.version;
         if (nested) return String(nested);
-        if (dirname(dir) === dir) break;
+        for (let dir = b.dir; ; dir = dirname(dir)) {
+            const v = readJsonSafe(join(dir, 'node_modules', CORE, 'package.json'))?.version;
+            if (v) return String(v);
+            if (dirname(dir) === dir) break;
+        }
     }
     return resolvedVersion(CORE);
 }
 const bindingNoSkill = recommended !== CORE && Boolean(bindingVersion) && NO_SKILL[recommended] === bindingVersion;
-const coreSkill = bindingRoute !== 'core07' || resolvedCore() !== NO_SKILL[CORE];
+// No core skill only where core 0.7.0 is reachable: the project's own core, or
+// Svelte 4.0.0's. React and Vue on core 0.7 declare ^0.7.4, so never 0.7.0.
+const coreSkill = !(bindingRoute === 'core07' && NO_SKILL[CORE] ===
+    (recommended === CORE ? bindingVersion : bindingNoSkill ? svelteCore() : null));
 // Where the core's half of the guidance comes from on core 0.7 or 1.x.
 const coreTrack = coreSkill ? 'langsys-typescript' : `${CORE} README`;
 const tracks = [];

@@ -20,11 +20,14 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   the installed copy, then `package-lock.json`, then an exact pin in package.json. A caret or tilde
   range on its own still gets the pinned guide, because a fresh install of `^0.6.3` takes 0.6.7,
   the last 0.6.x. The same check stops scan naming skills that two releases do not ship:
-  `langsys-js-svelte` 4.0.0 reads its README in place of `langsys-svelte`, and any app whose core
-  resolved to `langsys-js-typescript` 0.7.0 (directly, hoisted, or nested under its binding) reads
-  the core's README in place of `langsys-typescript`. An app that installed while 0.7.0 was the
-  newest core keeps it after upgrading, since 0.7.0 still satisfies `^0.7.0`. A git or `file:`
-  dependency in an npm 6 lockfile still counts as an unknown version.
+  `langsys-js-svelte` 4.0.0 reads its README in place of `langsys-svelte`, and an app on
+  `langsys-js-typescript` 0.7.0 reads the core's README in place of `langsys-typescript`. Only two
+  kinds of app can run core 0.7.0. One is a plain TypeScript app pinned to it. The other is Svelte
+  4.0.0, the only binding whose range admits it (`^0.7.0`; React 0.7 and Vue 0.3 declare `^0.7.4`).
+  An app that installed Svelte 4.0.0 while 0.7.0 was the newest core keeps it. scan finds Svelte's
+  core the way Node does: the copy nested under that binding, then node_modules upward from it, or
+  the matching lockfile entries. A git or `file:` dependency in an npm 6 lockfile still counts as
+  an unknown version.
 - `scan` names guides that exist. Its tracks and NEXT steps still used the old layout
   (`integrate/svelte.md`, `integrate/vanilla-ts.md`, `integrate/php.md`, `ssr/sveltekit.md`,
   `ssr/php.md`, `core/choosing-primitives.md`, `core/rendering-mode.md`, `detect.md`), most of them
