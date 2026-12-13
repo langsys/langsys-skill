@@ -1978,16 +1978,20 @@ numbers yourself, pass them as strings) led to. Re-run through the real path, `t
 {# Downloads}}` for `de-de`: `seedCatalog` on 0.7.8 and 1.7.9, `sTranslations.set` on 0.6.5,
 which has no `seedCatalog`. PHP through `Interpolator::interpolate` from `git archive` of each tag.
 
-| `n` | core 0.6.5 | core 0.7.8 | core 1.7.9 | langsys-php 2.2.2 and 2.3.1 |
-|---|---|---|---|---|
-| `'300.4M'` | `NaN Downloads` | `NaN Downloads` | `300.4M Downloads` | `300,4 Downloads` |
-| `'1,234.5'` | `NaN Downloads` | `NaN Downloads` | `1,234.5 Downloads` | `1 Download` |
-| `'1.234,5'` | — | `NaN Downloads` | `1.234,5 Downloads` | `1,234 Downloads` |
-| `'1234'` | — | `1.234 Downloads` | `1234 Downloads` | `1.234 Downloads` |
-| `1234` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` |
+| `n` | core 0.6.5 | core 0.7.8 | core 1.7.9 | langsys-php 2.2.2 and 2.3.1 | langsys-php 2.3.2 |
+|---|---|---|---|---|---|
+| `'300.4M'` | `NaN Downloads` | `NaN Downloads` | `300.4M Downloads` | `300,4 Downloads` | `300.4M Downloads` |
+| `'1,234.5'` | `NaN Downloads` | `NaN Downloads` | `1,234.5 Downloads` | `1 Download` | `1,234.5 Downloads` |
+| `'1.234,5'` | — | `NaN Downloads` | `1.234,5 Downloads` | `1,234 Downloads` | `1.234,5 Downloads` |
+| `'1234'` | — | `1.234 Downloads` | `1234 Downloads` | `1.234 Downloads` | `1234 Downloads` |
+| `1234` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` | `1.234 Downloads` |
+
+The langsys-php 2.3.2 column was measured 2026-12-12 from `git archive v2.3.2` (1a35737, the
+reference Packagist serves). It matches core 1.7.9 on every row; `'AB-12'` gives `AB-12 Downloads`
+where 2.3.1 gave `0 Downloads`.
 
 So a formatted string is never safer than the number: every JS core below 1.7.9 renders `NaN`,
-and PHP silently counts the wrong number. A number is at worst unformatted (`1234.5`) on the
+and PHP below 2.3.2 silently counts the wrong number. A number is at worst unformatted (`1234.5`) on the
 SDKs that do not format inside ICU. SKILL.md rule 2, `pinned/core-0.6/interpolation.md` and the
 react-intl and vue-i18n migration guides now say to pass a number as a number. The release note
 says PHP renders `'300.4M'` as "300.4 downloads"; measured in `de-DE` it is `300,4 Downloads`.

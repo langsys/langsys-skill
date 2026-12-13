@@ -123,11 +123,11 @@ The rule leaves two gaps, and each has its own answer:
   what a plural selects on: a placeholder a noun beside it agrees with (`{n} downloads`):
   - **A count passed as text is counted wrong** once its phrase is a plural: `'1,234.5'` and
     `'300.4M'` render `NaN Downloads` on `langsys-js-typescript` below 1.7.9 (React below 1.7.1,
-    Vue below 1.3.3, Svelte below 4.2.1), and 1.7.9 writes the text in the general form.
-    `langsys/langsys-php` 2.3.1 renders `'1,234.5'` as `1 Download`. So pass `1234.5`: every SDK
-    formats the count for the locale. Another number in that sentence prints unformatted below
-    core 0.7.4 and `langsys/langsys-php` 2.2.2. A value no noun agrees with (a date, a code, a
-    price with its currency) is left flat by design: format it yourself and pass the text.
+    Vue below 1.3.3, Svelte below 4.2.1), and `langsys/langsys-php` below 2.3.2 renders
+    `'1,234.5'` as `1 Download`. Core 1.7.9 and PHP 2.3.2 write the text as given. So pass
+    `1234.5`: every SDK formats the count for the locale. Another number in that sentence prints
+    unformatted below core 0.7.4 and PHP 2.2.2. A value no noun agrees with (a date, a code, a
+    price with its currency) stays flat: format it yourself and pass the text.
   - **Dates** on core 0.6, in a phrase with those forms, do not render as text. `t()` returns an array holding the raw `Date`.
     React throws *Objects are not valid as a React child*. A Vue template prints the array as
     JSON. `<Phrase>`, `<Translate>` and `langsys-js-svelte` 3.x's `$t` print it joined with commas, with the

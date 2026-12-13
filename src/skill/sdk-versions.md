@@ -91,7 +91,7 @@ version, because that decides the core:
 | Vue / Nuxt, `langsys-js-vue` exactly **0.2.1** | [pinned/vue.md](./pinned/vue.md), which describes core 0.6.5 |
 | React or Vue, any other version | that package's README for the installed version |
 | Svelte, or plain TypeScript | `langsys-typescript`, then `langsys-svelte` if present |
-| PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.3.1**, 2026-12-08) |
+| PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.3.2**, 2026-12-12) |
 | Laravel | [pinned/laravel.md](./pinned/laravel.md) — **not** `langsys-php` |
 
 **Never mix the two cores' guidance.** The `langsys-typescript` skill describes core **0.7 and
