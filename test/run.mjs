@@ -796,6 +796,16 @@ test('scan names a pinned guide only for the exact version it describes, and no 
         ['Svelte ^4.0.0 not installed', { svelte: '^5.0.0', [S]: '^4.0.0' }, {}, ['langsys-svelte'], [`${S} README`]],
         ['core 0.7.0 exact pin', { [T]: '0.7.0' }, {}, [`${T} README`], ['langsys-typescript']],
         ['core 0.7.1 installed', { [T]: '^0.7.0' }, inst(T, '0.7.1'), ['langsys-typescript'], [`${T} README`]],
+        // A binding installed while core 0.7.0 was newest keeps it: no core skill.
+        ['Svelte 4.0.0 on core 0.7.0', { svelte: '^5.0.0', [S]: '^4.0.0' }, { ...inst(S, '4.0.0'), ...inst(T, '0.7.0') }, [`${S} README`, `${T} README`], ['langsys-typescript', 'langsys-svelte']],
+        ['React 1.x on core 0.7.0', { react: '^18.0.0', [R]: '^0.7.0' }, { ...inst(R, '0.7.0'), ...inst(T, '0.7.0') }, [`${R} README`, `${T} README`], ['langsys-typescript']],
+        ['Vue 0.3 on a nested core 0.7.0', { vue: '^3.4.0', [V]: '^0.3.0' }, { ...inst(V, '0.3.2'), [`node_modules/${V}/node_modules/${T}/package.json`]: JSON.stringify({ name: T, version: '0.7.0' }) }, [`${T} README`], ['langsys-typescript']],
+        // An npm 6 lock records a git dependency's source, not a version: still unknown.
+        ['React from git, v1 lock', { react: '^18.0.0', [R]: 'github:langsys/langsys-js-react' },
+            { 'package-lock.json': JSON.stringify({ lockfileVersion: 1, dependencies: { [R]: { version: 'github:langsys/langsys-js-react#abc123' } } }) },
+            [`sdk-versions.md (check which ${R} is installed)`], ['langsys-typescript']],
+        // A bare minor range installs the newest 0.6.x, which is the pin.
+        ['React bare 0.6 not installed', { react: '^18.0.0', [R]: '0.6' }, {}, ['pinned/react.md'], [`${R} README`]],
     ];
     const dirs = [];
     try {
@@ -808,7 +818,7 @@ test('scan names a pinned guide only for the exact version it describes, and no 
             for (const t of never) assert.ok(!tracks.includes(t), `${label}: "${t}" should not be named: ${JSON.stringify(tracks)}`);
             const text = scan([]);
             if (label.startsWith('Svelte 4.0.0')) assert.ok(!/langsys-svelte/.test(text), `${label}: a skill 4.0.0 lacks is named:\n${text}`);
-            if (label.startsWith('core 0.7.0')) assert.ok(!/langsys-typescript/.test(text), `${label}: a skill 0.7.0 lacks is named:\n${text}`);
+            if (/core 0\.7\.0/.test(label)) assert.ok(!/langsys-typescript/.test(text), `${label}: a skill 0.7.0 lacks is named:\n${text}`);
         }
     } finally {
         for (const d of dirs) rmSync(d, { recursive: true, force: true });

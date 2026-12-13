@@ -910,8 +910,9 @@ function resolvedVersion(name) {
         const inst = readJsonSafe(join(dir, 'node_modules', name, 'package.json'));
         if (inst?.version) return String(inst.version);
         const lock = readJsonSafe(join(dir, 'package-lock.json'));
+        // A v1 lock records a git or file: dependency's source here, not a version.
         const locked = lock?.packages?.[`node_modules/${name}`]?.version ?? lock?.dependencies?.[name]?.version;
-        if (locked) return String(locked);
+        if (/^\d+\.\d+\.\d+/.test(String(locked ?? ''))) return String(locked);
         if (dirname(dir) === dir) break;
     }
     const m = has(name) && String(deps[name]).trim().match(/^=?v?(\d+\.\d+\.\d+)$/);
@@ -942,7 +943,7 @@ const bindingVersion = bindingRoute ? resolvedVersion(recommended) : null;
 function runsExactly(pin) {
     if (bindingVersion) return bindingVersion === pin;
     const [pa, pb, pc] = pin.split('.').map(Number);
-    const m = String(deps[recommended] ?? '').trim().match(/^[\^~]v?(\d+)\.(\d+)(?:\.(\d+))?$/);
+    const m = String(deps[recommended] ?? '').trim().match(/^[\^~]?v?(\d+)\.(\d+)(?:\.(\d+))?$/);
     return Boolean(m) && Number(m[1]) === pa && Number(m[2]) === pb && Number(m[3] ?? 0) <= pc;
 }
 
@@ -964,8 +965,24 @@ const PINNED_BINDING = { 'langsys-js-react': ['pinned/react.md', '0.6.7'], 'lang
 // 4.0.0 still gets langsys-typescript: it declares core ^0.7.0, which installs
 // the newest 0.7.x, and that ships the core skill.
 const NO_SKILL = { 'langsys-js-svelte': '4.0.0', 'langsys-js-typescript': '0.7.0' };
-const noSkill = Boolean(bindingVersion) && NO_SKILL[recommended] === bindingVersion;
-const coreSkill = !(noSkill && recommended === 'langsys-js-typescript');
+const CORE = 'langsys-js-typescript';
+// The core a binding resolved: its nested copy (on disk, then in the lock), else
+// the hoisted one. A binding installed while core 0.7.0 was the newest keeps
+// 0.7.0 after later upgrades, since 0.7.0 still satisfies ^0.7.0.
+function resolvedCore() {
+    if (recommended === CORE) return bindingVersion;
+    for (let dir = projectRoot; ; dir = dirname(dir)) {
+        const nested = readJsonSafe(join(dir, 'node_modules', recommended, 'node_modules', CORE, 'package.json'))?.version
+            ?? readJsonSafe(join(dir, 'package-lock.json'))?.packages?.[`node_modules/${recommended}/node_modules/${CORE}`]?.version;
+        if (nested) return String(nested);
+        if (dirname(dir) === dir) break;
+    }
+    return resolvedVersion(CORE);
+}
+const bindingNoSkill = recommended !== CORE && Boolean(bindingVersion) && NO_SKILL[recommended] === bindingVersion;
+const coreSkill = bindingRoute !== 'core07' || resolvedCore() !== NO_SKILL[CORE];
+// Where the core's half of the guidance comes from on core 0.7 or 1.x.
+const coreTrack = coreSkill ? 'langsys-typescript' : `${CORE} README`;
 const tracks = [];
 // Core 0.6.5 and Svelte 3.x ship no skill and have no pinned guide, so on core
 // 0.6 they read the installed version's README beside pinned/core-0.6/.
@@ -975,10 +992,9 @@ else if (bindingRoute === 'core06') {
     if (pinned && runsExactly(pinned[1])) tracks.push(pinned[0]);
     else tracks.push(`${recommended} README`, 'pinned/core-0.6/invariants.md');
 }
-else if (noSkill) tracks.push(...(coreSkill ? ['langsys-typescript'] : []), `${recommended} README`);
-else if (framework === 'svelte') tracks.push('langsys-typescript', 'langsys-svelte');
-else if (framework === 'vanilla') tracks.push('langsys-typescript');
-else if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
+else if (framework === 'svelte') tracks.push(coreTrack, bindingNoSkill ? `${recommended} README` : 'langsys-svelte');
+else if (framework === 'vanilla') tracks.push(coreTrack);
+else if (bindingRoute === 'core07') tracks.push(coreTrack, `${recommended} README`);
 if (composer) tracks.push(laravel ? 'pinned/laravel.md' : 'langsys-php');
 if (metaFramework?.track) {
     if (bindingRoute === 'core07' && JS_SSR_TRACKS.has(metaFramework.track)) tracks.push(`${recommended} README-SSR`);
@@ -991,7 +1007,7 @@ for (const i of incumbents) {
     let t = i.track;
     if (bindingRoute && bindingRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'pinned/migrate/_method.md' && i.dep !== 'laravel'))) {
         t = bindingRoute !== 'core07' ? null
-            : coreSkill ? 'langsys-typescript migration.md (legacyKeys)' : `${recommended} README`;
+            : coreSkill ? 'langsys-typescript migration.md (legacyKeys)' : `${CORE} README`;
     }
     if (t && !tracks.includes(t)) tracks.push(t);
 }
@@ -1006,13 +1022,12 @@ const primitivesGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : !recommended && composer ? (laravel ? 'pinned/laravel.md' : 'the langsys-php skill')
     : !recommended ? 'choosing-sdks.md (route undetermined)'
     : coreSkill ? 'langsys-typescript primitives.md'
-    : `${recommended} README`;
+    : `${CORE} README`;
 const renderingGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/rendering-mode.md'
-    : noSkill && framework === 'svelte' ? `${recommended} README`
-    : framework === 'svelte' ? 'langsys-svelte sveltekit.md'
+    : framework === 'svelte' ? (bindingNoSkill ? `${recommended} README` : 'langsys-svelte sveltekit.md')
     : coreSkill ? 'langsys-typescript server-rendering.md'
-    : `${recommended} README`;
+    : `${CORE} README`;
 
 const profile = {
     root,
