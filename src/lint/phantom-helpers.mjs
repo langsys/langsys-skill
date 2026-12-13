@@ -27,6 +27,7 @@
  * destructured setter. A guard with a documented gap beats a guard nobody runs;
  * `test/run.mjs` asserts the gap so it cannot quietly become a claimed pass.
  */
+import '../bin/lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 

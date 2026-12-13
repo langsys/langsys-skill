@@ -10,6 +10,7 @@
  * Exit codes: 0 = pass (warnings allowed), 1 = at least one error.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve, dirname } from 'node:path';

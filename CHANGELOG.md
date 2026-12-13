@@ -13,6 +13,13 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 ## Unreleased
 
+- `scan`, `doctor`, the installer, and the checks no longer lose output when piped. On macOS
+  Node writes to a pipe asynchronously, and `process.exit()` quit before the pipe took it: `scan
+  --json` on 300 components delivered 512 of about 70,000 bytes to a reader that started 0.3 s
+  late, three runs in three, so the JSON did not parse. Agents read these tools through a pipe.
+  Every executable now loads `src/bin/lib/flush-stdio.mjs` first, which makes stdout and stderr
+  synchronous; a test pipes `scan --json` into a slow reader, and another fails any tool that
+  calls `process.exit()` without loading it.
 - `drift-guard`: a recorded defect whose file is not in the package prints `? UNCHECKED`, not
   `✓ STILL FIXED`. Each `DEFECTS` entry names the file its check reads (`surface`); entry D's
   test used to return false on a missing `dist/index.d.ts`, which read as the fix still holding.

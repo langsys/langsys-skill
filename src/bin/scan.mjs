@@ -24,6 +24,7 @@
  * Exit:  0 always, except 2 for a usage/IO failure.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname, relative, resolve, dirname } from 'node:path';
 

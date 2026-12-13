@@ -45,6 +45,7 @@
  * Exit:  0 clean or report-only; 1 mismatches with --strict.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';

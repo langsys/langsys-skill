@@ -16,6 +16,7 @@
  * an unchanged install rewrites byte-identical content.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, cpSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve, relative } from 'node:path';

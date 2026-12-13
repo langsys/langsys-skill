@@ -19,6 +19,7 @@
  * Exit: 0 no regressions, 1 regressions found.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { selfDescribesUnreleased } from './lib/changelog-heading.mjs';

@@ -17,6 +17,7 @@
  * Exit: 0 clean, 1 findings.
  */
 
+import '../bin/lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname, dirname, resolve } from 'node:path';
 

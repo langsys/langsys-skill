@@ -37,6 +37,7 @@
  * Exit:  0 covered (or gaps, without --strict); 1 gaps found with --strict.
  */
 
+import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';

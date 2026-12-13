@@ -1794,6 +1794,40 @@ test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is
 
 });
 
+test('a tool piped into a slow reader delivers all of its output', () => {
+    // On macOS, Node writes to a pipe asynchronously, and process.exit() quit
+    // before the pipe took it all: `scan --json` on 300 components delivered 512
+    // of ~70,000 bytes to a reader that started 0.3 s late. Agents read these
+    // tools through a pipe. flush-stdio.mjs makes stdout synchronous.
+    const dir = mkdtempSync(join(tmpdir(), 'langsys-pipe-'));
+    try {
+        writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { react: '^18.0.0' } }));
+        mkdirSync(join(dir, 'src'));
+        for (let i = 0; i < 300; i++) {
+            writeFileSync(join(dir, `src/c${i}.jsx`), `export const A${i} = () => <p>Hello world number ${i}</p>;\n`);
+        }
+        const out = execFileSync('sh', ['-c', `node "${join(root, 'src/bin/scan.mjs')}" "${dir}" --json | (sleep 0.3; cat)`],
+            { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+        assert.ok(out.length > 65536, `the fixture must outgrow a pipe buffer to test anything (got ${out.length} bytes)`);
+        assert.doesNotThrow(() => JSON.parse(out), `scan --json arrived cut off at ${out.length} bytes`);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('every executable that calls process.exit() loads flush-stdio first', () => {
+    // A tool added later without it would cut off piped output again, and only
+    // on macOS, under a slow reader: the pipe test above cannot cover every tool.
+    for (const sub of ['src/bin', 'src/lint']) {
+        for (const name of readdirSync(join(root, sub)).filter((n) => n.endsWith('.mjs'))) {
+            const text = readFileSync(join(root, sub, name), 'utf8');
+            if (!/process\.exit\(/.test(text)) continue;
+            const first = text.match(/^import\s+['"][^'"]+['"]|^import\s.+$/m)?.[0] ?? '';
+            assert.match(first, /flush-stdio\.mjs/, `${sub}/${name}: the first import must be flush-stdio.mjs`);
+        }
+    }
+});
+
 test('install: embedded tool paths resolve for the scope they were installed into', () => {
     // The markdown LINKS were rewritten per scope; the COMMANDS were not. So a
     // global install told the agent to run `node .langsys/bin/doctor.mjs`, which
