@@ -17,17 +17,16 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   `langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1. It used to give them to any React or Vue app
   on core 0.6, so an app on React 0.6.3 read a guide for 0.6.7. Any other version now reads that
   package's README, as `sdk-versions.md` and `doctor` already said. scan reads the version from
-  the installed copy, then `package-lock.json`, then an exact pin in package.json. A caret or tilde
-  range on its own still gets the pinned guide, because a fresh install of `^0.6.3` takes 0.6.7,
-  the last 0.6.x. The same check stops scan naming skills that two releases do not ship:
-  `langsys-js-svelte` 4.0.0 reads its README in place of `langsys-svelte`, and an app on
-  `langsys-js-typescript` 0.7.0 reads the core's README in place of `langsys-typescript`. Only two
-  kinds of app can run core 0.7.0. One is a plain TypeScript app pinned to it. The other is Svelte
-  4.0.0, the only binding whose range admits it (`^0.7.0`; React 0.7 and Vue 0.3 declare `^0.7.4`).
-  An app that installed Svelte 4.0.0 while 0.7.0 was the newest core keeps it. scan finds Svelte's
-  core the way Node does: the copy nested under that binding, then node_modules upward from it, or
-  the matching lockfile entries. A git or `file:` dependency in an npm 6 lockfile still counts as
-  an unknown version.
+  the installed copy, else an exact pin in package.json. It does not read lockfiles, and says so
+  in its blind spots; run it after install for the exact version. A caret or tilde range on its
+  own gets the pinned guide, because a fresh install of `^0.6.3` takes 0.6.7, the last 0.6.x. The
+  same check stops scan naming skills that two releases do not ship: `langsys-js-svelte` 4.0.0
+  reads its README in place of `langsys-svelte`, and an app on `langsys-js-typescript` 0.7.0 reads
+  the core's README in place of `langsys-typescript`. Only two kinds of app can run core 0.7.0: a
+  plain TypeScript app on it, and Svelte 4.0.0, the only binding whose range admits it (`^0.7.0`;
+  React 0.7 and Vue 0.3 declare `^0.7.4`). An app that installed Svelte 4.0.0 while 0.7.0 was the
+  newest core keeps it. scan finds that core where Node does, walking up from the binding's real
+  path, which covers nested, hoisted, workspace and pnpm layouts.
 - `scan` names guides that exist. Its tracks and NEXT steps still used the old layout
   (`integrate/svelte.md`, `integrate/vanilla-ts.md`, `integrate/php.md`, `ssr/sveltekit.md`,
   `ssr/php.md`, `core/choosing-primitives.md`, `core/rendering-mode.md`, `detect.md`), most of them

@@ -25,7 +25,7 @@
  */
 
 import './lib/flush-stdio.mjs';  // first: keeps process.exit() from cutting off piped output
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
 import { jsFramework } from './lib/js-framework.mjs';
 import { join, extname, relative, resolve, dirname } from 'node:path';
 
@@ -900,31 +900,25 @@ const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3],
                       'langsys-js-svelte': [4, 0], 'langsys-js-typescript': [0, 7] };
 /**
  * The exact version of `name` this project runs, or null when only a range is
- * known. In order: the installed copy (searching parent node_modules, since a
- * workspace hoists it), then package-lock.json (searched upward the same way),
- * then an exact pin in package.json. A caret or tilde range with no install and
- * no lock is null: a fresh install takes the newest version it admits.
+ * known: the installed copy (searching parent node_modules, since a workspace
+ * hoists it), else an exact pin in package.json. Lockfiles are not read: npm,
+ * pnpm, yarn and bun each record resolution differently, and a parent
+ * workspace's lock keys an app's own copy under its path. Run scan after
+ * install for an exact answer; before it, a caret or tilde range is null, and
+ * a fresh install takes the newest version it admits.
  */
 function resolvedVersion(name) { return resolveFrom(name)?.version ?? null; }
-/**
- * resolvedVersion, plus where it was found: `{ version, dir, lock }`, where `dir`
- * holds the node_modules or package-lock.json that answered and `lock` is that
- * parsed lock (null for an install or a pin).
- */
+/** resolvedVersion, plus the directory it was installed in (null for a pin). */
 function resolveFrom(name) {
     for (let dir = projectRoot; ; dir = dirname(dir)) {
-        const inst = readJsonSafe(join(dir, 'node_modules', name, 'package.json'));
-        if (inst?.version) return { version: String(inst.version), dir, lock: null };
-        const lock = readJsonSafe(join(dir, 'package-lock.json'));
-        // A v1 lock records a git or file: dependency's source here, not a version.
-        const locked = lock?.packages?.[`node_modules/${name}`]?.version ?? lock?.dependencies?.[name]?.version;
-        if (isSemver(locked)) return { version: String(locked), dir, lock };
+        const at = join(dir, 'node_modules', name);
+        const inst = readJsonSafe(join(at, 'package.json'));
+        if (inst?.version) return { version: String(inst.version), at };
         if (dirname(dir) === dir) break;
     }
     const m = has(name) && String(deps[name]).trim().match(/^=?v?(\d+\.\d+\.\d+)$/);
-    return m ? { version: m[1], dir: null, lock: null } : null;
+    return m ? { version: m[1], at: null } : null;
 }
-function isSemver(v) { return /^\d+\.\d+\.\d+/.test(String(v ?? '')); }
 function bindingCore(name) {
     const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
     const v = resolvedVersion(name);
@@ -973,33 +967,24 @@ const PINNED_BINDING = { 'langsys-js-react': ['pinned/react.md', '0.6.7'], 'lang
 const NO_SKILL = { 'langsys-js-svelte': '4.0.0', 'langsys-js-typescript': '0.7.0' };
 const CORE = 'langsys-js-typescript';
 /**
- * The core Svelte 4.0.0 resolved, found the way Node finds it: the copy nested
- * under the binding that resolved, then node_modules from that directory up;
- * from a lock, its nested entry (v2/v3 or v1 form), then its top-level one.
- * Svelte 4.0.0 is the only binding whose range admits core 0.7.0 (`^0.7.0`;
- * every later binding declares ^0.7.1 or above, per npm view), and an app that
- * installed it while 0.7.0 was the newest core keeps 0.7.0 after upgrading.
- * With no install and no lock, a fresh install takes the newest 0.7.x: null.
+ * The core Svelte 4.0.0 runs: the first node_modules/langsys-js-typescript
+ * walking up from the binding's real path, which is where Node looks, and so
+ * covers nested, hoisted, workspace and pnpm (symlinked) layouts alike. Svelte
+ * 4.0.0 is the only binding whose range admits core 0.7.0 (`^0.7.0`; every later
+ * binding declares ^0.7.1 or above, per npm view), and an app that installed it
+ * while 0.7.0 was the newest core keeps 0.7.0. Not installed (or Yarn PnP, which
+ * has no node_modules): null, and a fresh install takes the newest 0.7.x.
  */
 function svelteCore() {
-    const b = resolveFrom(recommended);
-    if (b?.lock) {
-        const l = b.lock;
-        const v = l.packages?.[`node_modules/${recommended}/node_modules/${CORE}`]?.version
-            ?? l.dependencies?.[recommended]?.dependencies?.[CORE]?.version
-            ?? l.packages?.[`node_modules/${CORE}`]?.version ?? l.dependencies?.[CORE]?.version;
-        return isSemver(v) ? String(v) : null;
+    const at = resolveFrom(recommended)?.at;
+    if (!at) return null;
+    let dir;
+    try { dir = realpathSync(at); } catch { return null; }
+    for (; ; dir = dirname(dir)) {
+        const v = readJsonSafe(join(dir, 'node_modules', CORE, 'package.json'))?.version;
+        if (v) return String(v);
+        if (dirname(dir) === dir) return null;
     }
-    if (b?.dir) {
-        const nested = readJsonSafe(join(b.dir, 'node_modules', recommended, 'node_modules', CORE, 'package.json'))?.version;
-        if (nested) return String(nested);
-        for (let dir = b.dir; ; dir = dirname(dir)) {
-            const v = readJsonSafe(join(dir, 'node_modules', CORE, 'package.json'))?.version;
-            if (v) return String(v);
-            if (dirname(dir) === dir) break;
-        }
-    }
-    return resolvedVersion(CORE);
 }
 const bindingNoSkill = recommended !== CORE && Boolean(bindingVersion) && NO_SKILL[recommended] === bindingVersion;
 // No core skill only where core 0.7.0 is reachable: the project's own core, or
@@ -1082,6 +1067,7 @@ const profile = {
 const BLIND_SPOTS = [
     'Bare string literals in .ts/.js are not counted as SITES — nothing reliably separates a user-visible string from a CSS class or an API path. Files holding several of them are reported under CONTENT MODULES as a magnitude instead, because staying silent understated real projects by roughly half.',
     'Text assembled at runtime, or supplied by a server or CMS, is invisible to a static scan.',
+    'Lockfiles are not read. Before install, a binding declared as a caret or tilde range is routed by the version a fresh install takes, which a lockfile may hold back; run scan after install for the exact version.',
     'Site counts are an upper bound on WORK, not an estimate of translation cost. Cost is the deduplicated phrase count, and dedup happens at registration.',
     `The primitive shown is the FIRST decision only. Whether a <Phrase> should nest inside a <Translate> is a separate decision this tool does not make (see ${primitivesGuide}).`,
 ];

@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -780,13 +780,11 @@ test('scan names a pinned guide only for the exact version it describes, and no 
     // core-0.6 React or Vue app got them. Svelte 4.0.0 and core 0.7.0 ship no
     // skill/, yet scan named langsys-svelte and langsys-typescript for them.
     const inst = (name, version) => ({ [`node_modules/${name}/package.json`]: JSON.stringify({ name, version }) });
-    const lock = (name, version) => ({ 'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { [`node_modules/${name}`]: { version } } }) });
     const R = 'langsys-js-react', V = 'langsys-js-vue', S = 'langsys-js-svelte', T = 'langsys-js-typescript';
     const cases = [
         // [label, deps, files, tracks must include, tracks must not include]
         ['React 0.6.3 installed', { react: '^18.0.0', [R]: '^0.6.3' }, inst(R, '0.6.3'), [`${R} README`], ['pinned/react.md']],
         ['React 0.6.3 exact pin', { react: '^18.0.0', [R]: '0.6.3' }, {}, [`${R} README`], ['pinned/react.md']],
-        ['React 0.6.3 locked', { react: '^18.0.0', [R]: '^0.6.3' }, lock(R, '0.6.3'), [`${R} README`], ['pinned/react.md']],
         // A fresh install of ^0.6.3 takes 0.6.7, the last 0.6.x: the pinned guide is right.
         ['React ^0.6.3 not installed', { react: '^18.0.0', [R]: '^0.6.3' }, {}, ['pinned/react.md'], [`${R} README`]],
         ['React 0.6.7 installed', { react: '^18.0.0', [R]: '^0.6.3' }, inst(R, '0.6.7'), ['pinned/react.md'], [`${R} README`]],
@@ -801,16 +799,14 @@ test('scan names a pinned guide only for the exact version it describes, and no 
         // React and Vue on core 0.7 declare ^0.7.4 or ^1.7.9: a direct pin or a
         // hoisted core 0.7.0 is not theirs, since npm nests the core they need.
         ['React 1.x beside a pinned core 0.7.0', { react: '^18.0.0', [R]: '^1.7.1', [T]: '0.7.0' }, {}, ['langsys-typescript'], [`${T} README`]],
-        ['Svelte 4.0.0 on core 0.7.0, v1 lock', { svelte: '^5.0.0', [S]: '4.0.0' },
-            { 'package-lock.json': JSON.stringify({ lockfileVersion: 1, dependencies: { [S]: { version: '4.0.0' }, [T]: { version: '0.7.0' } } }) },
-            [`${S} README`, `${T} README`], ['langsys-typescript']],
-        ['Svelte 4.0.0, v1 lock nests core 0.7.8', { svelte: '^5.0.0', [S]: '4.0.0', [T]: '0.7.0' },
-            { 'package-lock.json': JSON.stringify({ lockfileVersion: 1, dependencies: { [S]: { version: '4.0.0', dependencies: { [T]: { version: '0.7.8' } } }, [T]: { version: '0.7.0' } } }) },
-            ['langsys-typescript', `${S} README`], [`${T} README`]],
-        // An npm 6 lock records a git dependency's source, not a version: still unknown.
-        ['React from git, v1 lock', { react: '^18.0.0', [R]: 'github:langsys/langsys-js-react' },
-            { 'package-lock.json': JSON.stringify({ lockfileVersion: 1, dependencies: { [R]: { version: 'github:langsys/langsys-js-react#abc123' } } }) },
+        // A git dependency names no version: still unknown.
+        ['React from git', { react: '^18.0.0', [R]: 'github:langsys/langsys-js-react' }, {},
             [`sdk-versions.md (check which ${R} is installed)`], ['langsys-typescript']],
+        // A parent workspace's lock hoists another app's React 1.7.1; this app's
+        // range routes it, since lockfiles are not read (a7be488 did the same).
+        ['React ^0.6.3 under a workspace lock', { react: '^18.0.0', [R]: '^0.6.3' },
+            { 'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { [`node_modules/${R}`]: { version: '1.7.1' } } }) },
+            ['pinned/react.md'], ['langsys-typescript']],
         // A bare minor range installs the newest 0.6.x, which is the pin.
         ['React bare 0.6 not installed', { react: '^18.0.0', [R]: '0.6' }, {}, ['pinned/react.md'], [`${R} README`]],
     ];
@@ -838,6 +834,15 @@ test('scan names a pinned guide only for the exact version it describes, and no 
         dirs.push(ws);
         const wsTracks = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), join(ws, 'app'), '--json'], { encoding: 'utf8' })).profile.tracks;
         assert.ok(wsTracks.includes('langsys-typescript') && !wsTracks.includes(`${T} README`), `workspace: read a parent's nested core: ${wsTracks}`);
+        // pnpm: node_modules/<binding> is a symlink into .pnpm, where the core it
+        // resolves sits beside it, not in the root node_modules.
+        const pn = project({ svelte: '^5.0.0', [S]: '4.0.0' }, {
+            [`node_modules/.pnpm/${S}@4.0.0/node_modules/${S}/package.json`]: JSON.stringify({ name: S, version: '4.0.0' }),
+            [`node_modules/.pnpm/${S}@4.0.0/node_modules/${T}/package.json`]: JSON.stringify({ name: T, version: '0.7.0' }) });
+        dirs.push(pn);
+        symlinkSync(join(pn, `node_modules/.pnpm/${S}@4.0.0/node_modules/${S}`), join(pn, 'node_modules', S), 'dir');
+        const pnTracks = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), pn, '--json'], { encoding: 'utf8' })).profile.tracks;
+        assert.ok(pnTracks.includes(`${T} README`) && !pnTracks.includes('langsys-typescript'), `pnpm: missed Svelte 4.0.0's core 0.7.0: ${pnTracks}`);
     } finally {
         for (const d of dirs) rmSync(d, { recursive: true, force: true });
     }
