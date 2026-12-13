@@ -688,6 +688,27 @@ test('scan routes React by the binding it will run: core 0.7 by default, the pin
     }
 });
 
+test('scan routes the 1.x bindings like 0.7: installed, declared, and Vue 1.x', () => {
+    // The 2026-12-12 renumbering made React 1.7.1 and Vue 1.3.3. A check written
+    // as "minor below 7" would send major 1 to the core-0.6 tracks.
+    const scanTracks = (dir) => JSON.parse(execFileSync('node',
+        [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' })).profile.tracks;
+    const installed = project({ react: '^18.0.0', 'langsys-js-react': '^1.7.1' }, {
+        'node_modules/langsys-js-react/package.json': JSON.stringify({ name: 'langsys-js-react', version: '1.7.1' }),
+    });
+    const declared = project({ vue: '^3.4.0', 'vue-i18n': '^9.0.0', 'langsys-js-vue': '^1.3.3' }, {});
+    try {
+        const a = scanTracks(installed);
+        assert.ok(a.includes('langsys-typescript'), `React 1.7.1 routes to the core skill: ${a}`);
+        assert.ok(!a.some((t) => /^integrate\/|^migrate\//.test(t)), `no core-0.6 track: ${a}`);
+        const b = scanTracks(declared);
+        assert.ok(b.includes('langsys-typescript') && !b.includes('migrate/vue-i18n.md'),
+            `a declared Vue ^1.3.3 routes to the core skill: ${b}`);
+    } finally {
+        for (const d of [installed, declared]) rmSync(d, { recursive: true, force: true });
+    }
+});
+
 test('scan: a declared, hoisted or PHP-paired React binding keeps the route its core needs', () => {
     // Found in review of the first fix: it decided from <app>/node_modules alone,
     // so a declared ^0.6.7 not yet installed, or one hoisted to a workspace root,
