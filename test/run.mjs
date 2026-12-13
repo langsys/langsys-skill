@@ -794,6 +794,10 @@ test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', 
         const scanned = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir, '--json'], { encoding: 'utf8' }));
         assert.equal(scanned.profile.framework, null);
         assert.deepEqual(scanned.profile.envPrefixes, [], 'scan names no client prefix for a PHP app');
+        // The text says so too, and does not send the agent looking for build-time injection.
+        const text = execFileSync('node', [join(root, 'src/bin/scan.mjs'), dir], { encoding: 'utf8' });
+        assert.match(text, /Env prefix:\s+none — PHP reads LANGSYS_\* server-side/);
+        assert.ok(!/injected at build time|No recognised bundler/.test(text), `scan's text misreads a PHP app:\n${text}`);
         // NEGATIVE: with i18next in it, JavaScript renders text, in both tools.
         writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'f', dependencies: { vite: '^5.0.0', i18next: '^23.0.0' } }));
         let out2;
@@ -805,6 +809,30 @@ test('doctor and scan agree that a stock Laravel package.json is not a JS SDK', 
     } finally {
         rmSync(dir, { recursive: true, force: true });
         rmSync(home, { recursive: true, force: true });
+    }
+});
+
+test('a PHP project with no package.json reads n/a, and Laravel + Inertia only warns on unprefixed vars', () => {
+    const php = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
+    writeFileSync(join(php, 'composer.json'), JSON.stringify({ require: { php: '^8.2' } }));
+    const inertia = project({ react: '^18.2.0', '@inertiajs/react': '^1.0.0', vite: '^5.0.0' }, {
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }),
+        '.env': 'LANGSYS_PROJECT_ID=abc\nLANGSYS_API_KEY=def\n' });
+    const home = mkdtempSync(join(tmpdir(), 'langsys-home-'));
+    try {
+        const j = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), php, '--json'], { encoding: 'utf8' }));
+        assert.equal(j.profile.envPrefixes, null, 'no package.json is still null in the JSON');
+        assert.match(execFileSync('node', [join(root, 'src/bin/scan.mjs'), php], { encoding: 'utf8' }), /Env prefix:\s+n\/a \(no package\.json\)/);
+        // Two SDKs: the PHP side reads LANGSYS_* unprefixed, so it is not an error.
+        let out;
+        try {
+            out = execFileSync('node', [join(root, 'src/bin/doctor.mjs'), inertia],
+                { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (e) { out = String(e.stdout); }
+        assert.match(out, /client-visible prefix/, 'the client half is still told about the prefix');
+        assert.ok(!/✗[^\n]*client-visible prefix/.test(out), `an error for vars the PHP SDK reads correctly:\n${out}`);
+    } finally {
+        for (const d of [php, inertia, home]) rmSync(d, { recursive: true, force: true });
     }
 });
 

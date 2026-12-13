@@ -36,7 +36,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   JavaScript renders text, and on core 0.7 or 1.x its strings move through the core skill's
   `migration.md`. `doctor` applies the same rule (one shared function), so the two route a stock
   Laravel app to the same SDK, and neither demands a `VITE_` prefix on its env vars any more:
-  the PHP SDK reads `LANGSYS_PROJECT_ID` unprefixed, and `doctor` used to fail it. An empty
+  the PHP SDK reads `LANGSYS_PROJECT_ID` unprefixed, and `doctor` used to fail it.
+  scan's profile says so (`none — PHP reads LANGSYS_* server-side`), and a project with no
+  `package.json` still reads `n/a`. In a two-SDK app (Laravel + Inertia) an unprefixed var is a
+  warning, not an error, since the PHP SDK may be what reads it. An empty
   project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
   `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.

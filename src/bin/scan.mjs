@@ -590,9 +590,12 @@ const metaFramework =
     : composer ? { name: 'PHP (server-rendered by default)', track: null }
     : null;
 
+// PHP renders this project and package.json is only build tooling (or absent):
+// LANGSYS_* is read server-side through getenv(), so no client prefix applies.
+const phpEnvOnly = Boolean(composer && !framework && pkg);
 const prefixes =
     // A PHP app with a build-tooling package.json reads its env server-side.
-    composer && !framework ? []
+    phpEnvOnly ? []
     : has('@sveltejs/kit') ? ['PUBLIC_', 'VITE_']
     : has('next') ? ['NEXT_PUBLIC_']
     : has('nuxt') ? ['NUXT_PUBLIC_']
@@ -1025,13 +1028,14 @@ const row = (k, v) => console.log(`  ${pad(k + ':', 20)}${v}`);
 row('Framework', framework ? framework : composer ? 'PHP' : 'unknown');
 row('Meta-framework', metaFramework?.name ?? 'none — client-only');
 const prefixLabel = prefixes === null ? 'n/a (no package.json)'
+    : phpEnvOnly ? 'none — PHP reads LANGSYS_* server-side (getenv)'
     : !prefixes.length ? 'none detected — see note below'
     : BUNDLER_NOTE[prefixes[0]] ? `${prefixes[0].toLowerCase()} (no convention)`
     : prefixes.join(' or ');
 row('Env prefix', prefixLabel);
 if (prefixes && prefixes.length && BUNDLER_NOTE[prefixes[0]]) {
     console.log(`  ${' '.repeat(20)}${BUNDLER_NOTE[prefixes[0]]}`);
-} else if (prefixes && !prefixes.length && pkg) {
+} else if (prefixes && !prefixes.length && pkg && !phpEnvOnly) {
     console.log(`  ${' '.repeat(20)}No recognised bundler. If this ships to a browser, process.env does not`);
     console.log(`  ${' '.repeat(20)}exist there — the key must be injected at build time somehow.`);
 }

@@ -539,10 +539,13 @@ if (envFiles.length === 0 && !composer) {
             // Server-only usage legitimately needs no prefix, so an unprefixed var
             // is only an error if nothing else in the project reads it server-side.
             const unprefixed = keys.filter((k) => !prefixes.some((p) => k.name.startsWith(p)));
+            // With a composer.json the PHP SDK may be the reader (Laravel + Inertia):
+            // unprefixed is right for it, so this is a warning there, not an error.
+            const flag = composer ? warn : err;
             if (unprefixed.length) {
-                err(`Env var(s) carry no client-visible prefix: ${unprefixed.map((k) => k.name).join(', ')}`,
+                flag(`Env var(s) carry no client-visible prefix: ${unprefixed.map((k) => k.name).join(', ')}`,
                     `${bundler} exposes client env vars as ${prefixes.join(' or ')}. Unprefixed vars are server-only — ` +
-                    `fine if init() runs on the server, but they resolve to undefined in client code with no build error.`);
+                    `fine if init() runs on the server${composer ? ' or the PHP SDK reads them' : ''}, but they resolve to undefined in client code with no build error.`);
             } else {
                 ok(`Env var prefixes valid for ${bundler}`);
             }
