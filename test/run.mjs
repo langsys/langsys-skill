@@ -893,6 +893,19 @@ test('doctor checks the names the PHP SDK reads: unprefixed LANGSYS_PROJECT_ID a
         const v = run(stray);
         rmSync(stray, { recursive: true, force: true });
         assert.ok(!/client-visible prefix|Bundler: Vite/.test(v), `no package.json, no Vite client:\n${v}`);
+        // scan agrees: no package.json reads n/a, not VITE_.
+        const stray2 = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
+        writeFileSync(join(stray2, 'composer.json'), composer);
+        writeFileSync(join(stray2, 'vite.config.js'), 'export default {};\n');
+        const sj = JSON.parse(execFileSync('node', [join(root, 'src/bin/scan.mjs'), stray2, '--json'], { encoding: 'utf8' }));
+        rmSync(stray2, { recursive: true, force: true });
+        assert.equal(sj.profile.envPrefixes, null, 'scan: a leftover vite.config is not a Vite client');
+        // Two SDKs with only the PHP pair: the JavaScript half is told it has nothing.
+        const phpPairOnly = project({ svelte: '^5.0.0', '@sveltejs/kit': '^2.0.0', 'langsys-js-svelte': '^4.2.1' }, {
+            'composer.json': composer, '.env': 'LANGSYS_PROJECT_ID=a\nLANGSYS_API_KEY=b\n' });
+        const pp = run(phpPairOnly);
+        rmSync(phpPairOnly, { recursive: true, force: true });
+        assert.match(pp, /No LANGSYS_\* variables for the JavaScript half/, `the client half reads nothing:\n${pp}`);
         // NEGATIVE: the correct PHP setup draws none of it.
         const c = run(right);
         assert.ok(!/The PHP SDK reads|client prefix in a PHP app|client-visible prefix/.test(c), `a correct PHP .env is clean:\n${c}`);

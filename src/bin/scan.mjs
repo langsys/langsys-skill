@@ -600,6 +600,8 @@ const prefixes =
     : has('next') ? ['NEXT_PUBLIC_']
     : has('nuxt') ? ['NUXT_PUBLIC_']
     : has('react-scripts') ? ['REACT_APP_']
+    // A bundler config left behind with no package.json is no JS client (as in doctor).
+    : !pkg ? null
     : (has('vite') || existsSync(join(projectRoot, 'vite.config.ts')) || existsSync(join(projectRoot, 'vite.config.js'))) ? ['VITE_']
     : (has('rollup') || existsSync(join(projectRoot, 'rollup.config.js')) || existsSync(join(projectRoot, 'rollup.config.mjs'))) ? ['ROLLUP']
     : (has('webpack') || existsSync(join(projectRoot, 'webpack.config.js'))) ? ['WEBPACK']

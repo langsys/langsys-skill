@@ -45,7 +45,9 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   PHP-only app a client-prefixed copy is flagged, since PHP never reads it and a bundler would ship
   it to the browser. A `composer.json` without the PHP SDK draws no PHP check. The PHP check runs even when
   no LANGSYS var exists (no `.env` is an error, not a warning), `export NAME=` lines count, and
-  a leftover `vite.config` with no `package.json` is not a Vite client. An empty
+  a leftover `vite.config` (or Rollup/webpack config) with no `package.json` is not a JS client,
+  in `doctor` or `scan`. A two-SDK app whose `.env` holds only the PHP pair is warned that the
+  JavaScript half has nothing to read. An empty
   project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
   `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.

@@ -573,6 +573,10 @@ if (envFiles.length === 0 && !composer) {
             // The PHP SDK's own names are its, not the client's.
             const unprefixed = keys.filter((k) => !prefixes.some((p) => k.name.startsWith(p))
                 && !(phpReads && PHP_NAMES.includes(k.name)));
+            // Two SDKs, and only the PHP pair is set: the client reads nothing.
+            if (phpReads && framework && !keys.some((k) => prefixes.some((p) => k.name.startsWith(p)))) {
+                warn('No LANGSYS_* variables for the JavaScript half', `Expected ${prefix}LANGSYS_PROJECT_ID and ${prefix}LANGSYS_API_KEY as well; the PHP pair is not visible to client code`);
+            }
             if (unprefixed.length) {
                 err(`Env var(s) carry no client-visible prefix: ${unprefixed.map((k) => k.name).join(', ')}`,
                     `${bundler} exposes client env vars as ${prefixes.join(' or ')}. Unprefixed vars are server-only — ` +
