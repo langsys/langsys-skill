@@ -1627,6 +1627,31 @@ test('drift-guard: a recorded fix that comes back is a regression, one that hold
         'a clean README must count as a confirmation, not a new resolution');
 });
 
+test('drift-guard: a defect whose file is not in the package is unchecked, not still fixed', async () => {
+    // Entry D's test returned false when dist/index.d.ts was missing, and false
+    // means "absent", so a header that moved counted as a fix still holding.
+    const { DEFECTS, missingSurface } = await import('../src/bin/drift-guard.mjs');
+    for (const d of DEFECTS) {
+        assert.ok(d.surface?.what && typeof d.surface.in === 'function',
+            `${d.id} must say which file its check reads`);
+        // No surfaces at all: every check is unchecked, none can pass.
+        assert.ok(missingSurface(d, []), `${d.id} must be unchecked when the package ships nothing`);
+    }
+    const D = DEFECTS.find((d) => d.id.startsWith('D —'));
+    const readmeOnly = [{ label: 'README', text: '# x\n' }];
+    assert.equal(missingSurface(D, readmeOnly), 'dist/index.d.ts');
+    // NEGATIVE: with the header present, D is checkable.
+    const hdr = [{ label: 'dist/index.d.ts', text: '/**\n *   - `Translate`\n *   - `Phrase`\n */\nimport x from "y";\n' }];
+    assert.equal(missingSurface(D, hdr), null);
+    assert.equal(D.test(hdr), false, 'a header that lists Phrase is the fix holding');
+
+    // README checks go unchecked without a README, and checkable with one.
+    for (const d of DEFECTS.filter((x) => x.surface.what === 'README.md')) {
+        assert.equal(missingSurface(d, [{ label: 'dist/index.d.ts', text: '' }]), 'README.md');
+        assert.equal(missingSurface(d, readmeOnly), null);
+    }
+});
+
 test('drift-guard: release notes come from the CHANGELOG at the tag, never the checked-out branch', async () => {
     // On 2026-12-05 ../langsys-js-vue sat on a feature branch without `## 0.3.0`,
     // and the guard called a documented release undocumented.

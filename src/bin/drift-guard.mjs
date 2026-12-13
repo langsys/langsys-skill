@@ -128,21 +128,23 @@ export const DEFECTS = [
         resolvedIn: '3.5.0',
         pkg: 'langsys-js-svelte',
         // Present in a JSDoc block inside a .svelte file: NOT findable in the README.
+        surface: { what: 'a .svelte component in dist/', in: (ss) => ss.some((x) => /^dist\/.*\.svelte$/.test(x.label)) },
         classify: bracePlaceholderHits,
     },
     {
         id: 'C — Vue <Phrase> doc example uses {n}',
         resolvedIn: '0.2.0',
         pkg: 'langsys-js-vue',
+        surface: { what: 'a component module in dist/', in: (ss) => ss.some((x) => /^dist\/.*\.m?js$/.test(x.label)) },
         classify: bracePlaceholderHits,
     },
     {
         id: 'D — Svelte declaration header omits Phrase/DontTranslate',
         resolvedIn: '3.5.0',
         pkg: 'langsys-js-svelte',
+        surface: { what: 'dist/index.d.ts', in: (ss) => ss.some((x) => x.label === 'dist/index.d.ts') },
         test: (surfaces) => {
             const hdr = surfaces.find((s) => s.label === 'dist/index.d.ts');
-            if (!hdr) return false;
             const summary = hdr.text.slice(0, hdr.text.indexOf('import'));
             // Match only DOCUMENTED EXPORT BULLETS (` *   - \`Name\``), not any
             // occurrence of the word. The header contains `{$t('Phrase','Cat')}`
@@ -162,12 +164,14 @@ export const DEFECTS = [
         // inherits core 0.7's `apiUrl`, and the README is right to document it.
         appliesTo: (p) => coreRangeBelow07(p.dir),
         notApplicable: 'it runs on core 0.7, where apiUrl is a real init() field',
+        surface: { what: 'README.md', in: (ss) => ss.some((x) => x.label === 'README') },
         test: (surfaces) => surfaces.some((s) => s.label === 'README' && /init\(\{[^}]*apiUrl/s.test(s.text)),
     },
     {
         id: 'Svelte README claims Dates serialize to ISO 8601',
         resolvedIn: '3.6.3',
         pkg: 'langsys-js-svelte',
+        surface: { what: 'README.md', in: (ss) => ss.some((x) => x.label === 'README') },
         // "previously ISO 8601" / "was ISO 8601" is CORRECT prose describing the
         // change. Only an unqualified claim is the defect — React's README says
         // the former and a naive /ISO 8601/ test flagged it wrongly.
@@ -177,6 +181,17 @@ export const DEFECTS = [
             !/(previously|formerly|was|before \S+)\s+ISO 8601/i.test(s.text)),
     },
 ];
+
+/**
+ * What a defect's check would have read and the package does not ship, or null
+ * when it can be checked. A test returns false on a missing file, and false
+ * reads as "absent": a header that moved or a README that went missing used to
+ * count as a fix still holding. So the surface is checked first, and a defect
+ * without one is UNCHECKED, never STILL FIXED.
+ */
+export function missingSurface(defect, surfaces) {
+    return defect.surface.in(surfaces) ? null : defect.surface.what;
+}
 
 /** Whether a binding's declared core range sits below 0.7 (a 0.x caret pins the minor). */
 function coreRangeBelow07(dir) {
@@ -363,6 +378,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const resolutions = [];
     // Recorded fixes that still hold: counted, never asked about again.
     const confirmations = [];
+    // Defects whose surface is missing from the tarball: neither fixed nor open.
+    const unchecked = [];
     const notes = [];
     // Matches demoted by position rather than dropped — auditable, non-failing.
     const suppressed = [];
@@ -492,6 +509,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             continue;
         }
         const surfaces = docSurfaces(p.dir);
+        const gone = missingSurface(d, surfaces);
+        if (gone) {
+            unchecked.push(`${d.pkg}@${p.version}: ${d.id} — the package ships no ${gone}, so the check read nothing. Find where that text moved and point the check there.`);
+            continue;
+        }
 
         if (d.classify) {
             const { defects, mentions } = d.classify(surfaces);
@@ -707,12 +729,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const r of regressions) console.log(`  ✗ REGRESSION  ${r}`);
     for (const r of resolutions) console.log(`  ↑ RESOLVED    ${r}`);
     for (const c of confirmations) console.log(`  ✓ STILL FIXED ${c}`);
+    for (const u of unchecked) console.log(`  ? UNCHECKED   ${u}`);
     for (const n of notes) console.log(`  · ${n}`);
     for (const s2 of suppressed) console.log(`  ~ SUPPRESSED  ${s2}`);
 
-    console.log(`\n${regressions.length} regression(s), ${resolutions.length} new resolution(s), ${confirmations.length} recorded fix(es) still holding, ${suppressed.length} suppressed.`);
+    console.log(`\n${regressions.length} regression(s), ${resolutions.length} new resolution(s), ${confirmations.length} recorded fix(es) still holding, ${unchecked.length} unchecked, ${suppressed.length} suppressed.`);
+    if (unchecked.length) console.log('Unchecked = the file a check reads is not in the package. Not a pass: until the check is pointed at the new place, that defect is unwatched.');
     if (suppressed.length) console.log('Suppressed = matched but positioned as prose. Not failures; skim them — a long or surprising list is a signal about the guard, not the docs.');
     if (resolutions.length) console.log('New resolutions are not failures. Record each in VERIFIED.md and set its resolvedIn, so the next run counts it as confirmed.\n');
 
-    process.exit(regressions.length > 0 ? 1 : 0);
+    // exitCode, not exit(): on macOS stdout to a pipe is asynchronous, and
+    // process.exit() cut `drift-guard | tail` off before the summary line.
+    process.exitCode = regressions.length > 0 ? 1 : 0;
 }
