@@ -576,8 +576,13 @@ const deps = pkg ? { ...pkg.dependencies, ...pkg.devDependencies } : {};
 const phpDeps = composer ? { ...composer.require, ...composer['require-dev'] } : {};
 const has = (n) => Object.prototype.hasOwnProperty.call(deps, n);
 
+// Beside a composer.json, a package.json with no UI framework is build tooling:
+// every `laravel new` app ships one for Vite and axios. Calling that a plain
+// TypeScript project made a PHP app read the JS core skill and skipped every
+// Laravel route. It is a second SDK only if it declares the core itself.
 const framework =
-    has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte' : pkg ? 'vanilla' : null;
+    has('react') ? 'react' : has('vue') ? 'vue' : has('svelte') ? 'svelte'
+    : pkg && (!composer || has('langsys-js-typescript')) ? 'vanilla' : null;
 
 const metaFramework =
     has('next') ? { name: 'Next.js', track: 'pinned/ssr-nextjs.md' }
@@ -911,8 +916,9 @@ const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : nul
 // A track is a file in this payload (`pinned/react.md`), an installed skill by
 // name (`langsys-svelte`), a file inside one (`langsys-typescript primitives.md`),
 // or a package's README. The same routing as sdk-versions.md: React 0.6.7 and
-// Vue 0.2.1 keep their pinned guides; Svelte, TypeScript and PHP have their own
-// skills; Laravel keeps pinned/laravel.md because it installs PHP SDK 1.3.x.
+// Vue 0.2.1 keep their pinned guides; Svelte 4+, the TypeScript core 0.7+ and
+// PHP have their own skills, while Svelte 3.x and core 0.6 ship none and read
+// their README; Laravel keeps pinned/laravel.md because it installs PHP SDK 1.3.x.
 const JS_SSR_TRACKS = new Set(['pinned/ssr-nextjs.md', 'pinned/ssr-nuxt.md']);
 const JS_MIGRATE_TRACKS = new Set(['pinned/migrate/i18next.md', 'pinned/migrate/react-intl.md', 'pinned/migrate/vue-i18n.md']);
 const laravel = Boolean(phpDeps['laravel/framework']);

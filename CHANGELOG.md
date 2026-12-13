@@ -30,6 +30,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   in every step, not at either core's guide. A Laravel project's primitives step names
   `pinned/laravel.md`, and its recommended package is `langsys/langsys-php-laravel`, not
   `langsys/langsys-php`.
+  Beside a `composer.json`, a `package.json` with no UI framework is build tooling (every
+  `laravel new` app ships one for Vite and axios), not a plain TypeScript project, unless it
+  declares `langsys-js-typescript`. `sdk-versions.md` splits its Svelte/TypeScript row the same
+  way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.
 - `scan`, `doctor`, the installer, and the checks no longer lose output when piped. On macOS
   Node writes to a pipe asynchronously, and `process.exit()` quit before the pipe took it: `scan
   --json` on 300 components delivered 512 of about 70,000 bytes to a reader that started 0.3 s

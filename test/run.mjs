@@ -724,6 +724,9 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
     const laravelOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
     writeFileSync(join(laravelOnly, 'composer.json'), JSON.stringify({ require: { 'laravel/framework': '^11.0' } }));
     fixtures['Laravel only'] = laravelOnly;
+    // What `laravel new` ships: a package.json for Vite and axios, no UI framework.
+    fixtures['Laravel stock (Vite package.json)'] = project({ vite: '^5.0.0', 'laravel-vite-plugin': '^1.0.0', axios: '^1.6.0' }, {
+        'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }), 'lang/en/messages.php': "<?php return [];\n" });
     const phpOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
     writeFileSync(join(phpOnly, 'composer.json'), JSON.stringify({ require: { php: '^8.2' } }));
     fixtures['PHP only'] = phpOnly;
@@ -743,6 +746,10 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
             }
             if (/unknown/.test(label)) assert.ok(!/pinned\/core-0\.6/.test(text), `${label}: guessed core 0.6`);
             if (/Laravel/.test(label)) assert.ok(!/langsys-php(?!-laravel)/.test(text), `${label}: Laravel sent to the langsys-php skill or package`);
+            if (/Laravel (only|stock)/.test(label)) {
+                assert.ok(!/langsys-typescript|langsys-js-/.test(text), `${label}: build tooling read as a JS SDK:\n${text}`);
+                assert.match(text, /langsys\/langsys-php-laravel/, `${label}: recommends the Laravel package`);
+            }
             if (!core06 && !/Laravel/.test(label)) {
                 assert.ok(!tracks.some((t) => t.startsWith('pinned/migrate/')), `${label}: a core 0.6 migration guide on a newer core: ${tracks}`);
             }

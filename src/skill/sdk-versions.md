@@ -90,7 +90,8 @@ version, because that decides the core:
 | React, `langsys-js-react` exactly **0.6.7** | [pinned/react.md](./pinned/react.md), which describes core 0.6.5 |
 | Vue / Nuxt, `langsys-js-vue` exactly **0.2.1** | [pinned/vue.md](./pinned/vue.md), which describes core 0.6.5 |
 | React or Vue, any other version | that package's README for the installed version |
-| Svelte, or plain TypeScript | `langsys-typescript`, then `langsys-svelte` if present |
+| Svelte 4.0+, or plain TypeScript on core 0.7 or 1.x | `langsys-typescript`, then `langsys-svelte` if present |
+| Svelte 3.x, or plain TypeScript on core 0.6 | that package's README for the installed version, with [pinned/core-0.6/](./pinned/core-0.6/invariants.md); neither ships a skill |
 | PHP, any framework but Laravel | `langsys-php` (Packagist latest **2.3.2**, 2026-12-13 UTC) |
 | Laravel | [pinned/laravel.md](./pinned/laravel.md) — **not** `langsys-php` |
 
