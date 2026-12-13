@@ -453,7 +453,7 @@ let prefixes = null, bundler = null, prefixNote = '';
 // A PHP app whose package.json is build tooling reads its env server-side
 // (getenv('LANGSYS_PROJECT_ID')): unprefixed is right. Requiring VITE_ there
 // told an agent to rename the vars to ones the PHP SDK never reads.
-if (composer && !framework) {
+if (composer && !framework && pkg) {
     prefixes = []; bundler = 'PHP (env read server-side, no prefix)';
 } else if (has('@sveltejs/kit')) {
     prefixes = ['PUBLIC_', 'VITE_'];
@@ -534,6 +534,24 @@ if (envFiles.length === 0 && !composer) {
         warn('No LANGSYS_* variables found in .env', `Expected ${prefix}LANGSYS_PROJECT_ID and ${prefix}LANGSYS_API_KEY`);
     } else {
         ok(`Found ${keys.length} Langsys env var(s) in ${envFiles.join(', ')}`);
+
+        // The PHP SDK reads getenv('LANGSYS_PROJECT_ID') and LANGSYS_API_KEY, unprefixed.
+        // Turning the client-prefix check off for a PHP app left nothing checking
+        // that: an .env holding only VITE_LANGSYS_* passed, and PHP read nothing.
+        if (composer) {
+            const names = new Set(keys.map((k) => k.name));
+            const missing = ['LANGSYS_PROJECT_ID', 'LANGSYS_API_KEY'].filter((n) => !names.has(n));
+            if (missing.length) {
+                (framework ? warn : err)(`The PHP SDK reads ${missing.join(' and ')}, which no .env file sets`,
+                    `It calls getenv() on the unprefixed names.${framework ? ' The JavaScript half keeps its prefixed copies; the PHP half needs these too.' : ''}`);
+            }
+            const CLIENT = ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_', 'NUXT_PUBLIC_', 'REACT_APP_'];
+            const exposed = framework ? [] : keys.filter((k) => CLIENT.some((p) => k.name.startsWith(p)));
+            if (exposed.length) {
+                warn(`Env var(s) carry a client prefix in a PHP app: ${exposed.map((k) => k.name).join(', ')}`,
+                     'The PHP SDK never reads them, and a bundler puts a prefixed key into the browser bundle as soon as any script references it. Use the unprefixed names.');
+            }
+        }
 
         if (prefixes && prefixes.length) {
             // Server-only usage legitimately needs no prefix, so an unprefixed var

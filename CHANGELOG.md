@@ -39,7 +39,11 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   the PHP SDK reads `LANGSYS_PROJECT_ID` unprefixed, and `doctor` used to fail it.
   scan's profile says so (`none — PHP reads LANGSYS_* server-side`), and a project with no
   `package.json` still reads `n/a`. In a two-SDK app (Laravel + Inertia) an unprefixed var is a
-  warning, not an error, since the PHP SDK may be what reads it. An empty
+  warning, not an error, since the PHP SDK may be what reads it.
+  With a `composer.json`, `doctor` now checks the names the PHP SDK reads (`LANGSYS_PROJECT_ID`,
+  `LANGSYS_API_KEY`, unprefixed): missing is an error in a PHP-only app and a warning beside a JS
+  half, and a client-prefixed copy in a PHP-only app is flagged, since PHP never reads it and a
+  bundler would ship it to the browser. An empty
   project names no guide it cannot know; Svelte 3.x and core 0.6 TypeScript list
   `pinned/core-0.6/invariants.md` beside their README. `sdk-versions.md` splits its Svelte/TypeScript row the same
   way scan does: Svelte 3.x and core 0.6 read their README with `pinned/core-0.6/`.

@@ -836,6 +836,39 @@ test('a PHP project with no package.json reads n/a, and Laravel + Inertia only w
     }
 });
 
+test('doctor checks the names the PHP SDK reads: unprefixed LANGSYS_PROJECT_ID and LANGSYS_API_KEY', () => {
+    // Dropping the client-prefix check for PHP apps left nothing checking what
+    // getenv() reads: an .env holding only VITE_LANGSYS_* passed with 0 errors.
+    const home = mkdtempSync(join(tmpdir(), 'langsys-home-'));
+    const run = (dir) => {
+        try {
+            return execFileSync('node', [join(root, 'src/bin/doctor.mjs'), dir],
+                { encoding: 'utf8', env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (e) { return String(e.stdout); }
+    };
+    const composer = JSON.stringify({ require: { 'laravel/framework': '^11.0', 'langsys/langsys-php': '^2.3' } });
+    const phpOnly = project({ vite: '^5.0.0', axios: '^1.6.0' }, {
+        'composer.json': composer, '.env': 'VITE_LANGSYS_PROJECT_ID=a\nVITE_LANGSYS_API_KEY=b\n' });
+    const inertia = project({ react: '^18.2.0', '@inertiajs/react': '^1.0.0', vite: '^5.0.0' }, {
+        'composer.json': composer, '.env': 'VITE_LANGSYS_PROJECT_ID=a\nVITE_LANGSYS_API_KEY=b\n' });
+    const right = project({ vite: '^5.0.0' }, {
+        'composer.json': composer, '.env': 'LANGSYS_PROJECT_ID=a\nLANGSYS_API_KEY=b\n' });
+    try {
+        const a = run(phpOnly);
+        assert.match(a, /✗[^\n]*The PHP SDK reads LANGSYS_PROJECT_ID and LANGSYS_API_KEY/, `PHP-only: missing names are an error:\n${a}`);
+        assert.match(a, /client prefix in a PHP app: VITE_LANGSYS_PROJECT_ID/, 'and the prefixed copies are flagged');
+        const b = run(inertia);
+        assert.match(b, /The PHP SDK reads LANGSYS_PROJECT_ID/, `two SDKs: the PHP half is told too:\n${b}`);
+        assert.ok(!/✗[^\n]*The PHP SDK reads/.test(b), 'as a warning: the JS half legitimately holds the prefixed copies');
+        assert.ok(!/client prefix in a PHP app/.test(b), 'prefixed copies are right for the JS half');
+        // NEGATIVE: the correct PHP setup draws none of it.
+        const c = run(right);
+        assert.ok(!/The PHP SDK reads|client prefix in a PHP app|client-visible prefix/.test(c), `a correct PHP .env is clean:\n${c}`);
+    } finally {
+        for (const d of [phpOnly, inertia, right, home]) rmSync(d, { recursive: true, force: true });
+    }
+});
+
 test('scan routes the 1.x bindings like 0.7: installed, declared, and Vue 1.x', () => {
     // The 2026-12-12 renumbering made React 1.7.1 and Vue 1.3.3. A check written
     // as "minor below 7" would send major 1 to the core-0.6 tracks.
