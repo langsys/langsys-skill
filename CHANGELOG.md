@@ -13,7 +13,7 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 ## Unreleased
 
-- PHP 2.3.2 (2026-12-12) writes a count passed as text as given, like core 1.7.9, instead of
+- PHP 2.3.2 (2026-12-13 UTC) writes a count passed as text as given, like core 1.7.9, instead of
   counting the wrong number (`'1,234.5'` → `1 Download` on 2.3.1). Measured from `git archive
   v2.3.2`, the commit Packagist serves. `SKILL.md` rule 2, `sdk-versions.md` (Packagist latest)
   and `VERIFIED.md`'s text-count table follow; the advice to pass the number stands.
