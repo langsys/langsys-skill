@@ -873,7 +873,8 @@ const hazardsByRule = new Map();
 for (const h of hazards) bump(hazardsByRule, h.rule);
 
 /**
- * Which core a React or Vue app will run: 'core07', 'core06', or 'unknown'.
+ * Which core a React, Vue, Svelte or plain TypeScript app will run: 'core07',
+ * 'core06', or 'unknown'.
  *
  * React 0.7+ and Vue 0.3+ run on core 0.7 or 1.x ('core07' covers both), which
  * the pinned React and Vue guides and the pinned migrate/ guides (core 0.6 only) do not
@@ -885,7 +886,10 @@ for (const h of hazards) bump(hazardsByRule, h.rule);
  * Matches sdk-versions.md and doctor, which must not route the same project
  * differently.
  */
-const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3] };
+// The first version of each package on core 0.7 (checked with npm view: Svelte
+// 3.6.17 declares core ^0.6.4 and 4.0.0 ^0.7.0). For the core itself, its own version.
+const CORE07_FROM = { 'langsys-js-react': [0, 7], 'langsys-js-vue': [0, 3],
+                      'langsys-js-svelte': [4, 0], 'langsys-js-typescript': [0, 7] };
 function bindingCore(name) {
     const below = ([a, b]) => a < CORE07_FROM[name][0] || (a === CORE07_FROM[name][0] && b < CORE07_FROM[name][1]);
     for (let dir = projectRoot; ; dir = dirname(dir)) {
@@ -914,36 +918,41 @@ const JS_MIGRATE_TRACKS = new Set(['pinned/migrate/i18next.md', 'pinned/migrate/
 const laravel = Boolean(phpDeps['laravel/framework']);
 const PINNED_BINDING = { 'langsys-js-react': 'pinned/react.md', 'langsys-js-vue': 'pinned/vue.md' };
 const tracks = [];
-if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
-else if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
-else if (bindingRoute === 'core06') tracks.push(PINNED_BINDING[recommended]);
+// Core 0.6.5 and Svelte 3.x ship no skill and have no pinned guide, so on core
+// 0.6 they read the installed version's README beside pinned/core-0.6/.
+if (bindingRoute === 'unknown') tracks.push(`sdk-versions.md (check which ${recommended} is installed)`);
+else if (bindingRoute === 'core06') tracks.push(PINNED_BINDING[recommended] ?? `${recommended} README`);
 else if (framework === 'svelte') tracks.push('langsys-typescript', 'langsys-svelte');
-else if (recommended) tracks.push('langsys-typescript');
+else if (framework === 'vanilla') tracks.push('langsys-typescript');
+else if (bindingRoute === 'core07') tracks.push('langsys-typescript', `${recommended} README`);
 if (composer) tracks.push(laravel ? 'pinned/laravel.md' : 'langsys-php');
 if (metaFramework?.track) {
     if (bindingRoute === 'core07' && JS_SSR_TRACKS.has(metaFramework.track)) tracks.push(`${recommended} README-SSR`);
     else if (!(bindingRoute === 'unknown' && JS_SSR_TRACKS.has(metaFramework.track))) tracks.push(metaFramework.track);
 }
-// The pinned migrate/ guides are the core 0.6 codemod route. React and Vue
-// decide by their binding; Svelte and plain TypeScript install core 0.7 or 1.x,
-// whose skill's legacyKeys path replaces them. Laravel's translation files keep
-// the method guide.
-const jsRoute = bindingRoute ?? (framework === 'svelte' || framework === 'vanilla' ? 'core07' : null);
+// The pinned migrate/ guides are the core 0.6 codemod route. On core 0.7 or
+// 1.x the core skill's legacyKeys path replaces them; with the core unknown,
+// neither is named. Laravel's translation files keep the method guide.
 for (const i of incumbents) {
     let t = i.track;
-    if (jsRoute && jsRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'pinned/migrate/_method.md' && i.dep !== 'laravel'))) {
-        t = jsRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
+    if (bindingRoute && bindingRoute !== 'core06' && (JS_MIGRATE_TRACKS.has(t) || (t === 'pinned/migrate/_method.md' && i.dep !== 'laravel'))) {
+        t = bindingRoute === 'core07' ? 'langsys-typescript migration.md (legacyKeys)' : null;
     }
     if (t && !tracks.includes(t)) tracks.push(t);
 }
 
 // Where the primitive choice and the rendering decision are written for this
 // project's core. Never the other core's: their rules differ silently.
-const primitivesGuide = bindingRoute === 'core06' ? 'pinned/core-0.6/choosing-primitives.md'
-    : !recommended && composer ? 'the langsys-php skill'
+// An unknown core names neither (the tracks refuse to guess too); a Laravel app
+// reads its pinned guide, never the langsys-php skill (it installs PHP SDK 1.3.x).
+const CHECK_CORE = 'sdk-versions.md (the core decides which guide)';
+const primitivesGuide = bindingRoute === 'unknown' ? CHECK_CORE
+    : bindingRoute === 'core06' ? 'pinned/core-0.6/choosing-primitives.md'
+    : !recommended && composer ? (laravel ? 'pinned/laravel.md' : 'the langsys-php skill')
     : 'langsys-typescript primitives.md';
-const renderingGuide = framework === 'svelte' ? 'langsys-svelte sveltekit.md'
+const renderingGuide = bindingRoute === 'unknown' ? CHECK_CORE
     : bindingRoute === 'core06' ? 'pinned/core-0.6/rendering-mode.md'
+    : framework === 'svelte' ? 'langsys-svelte sveltekit.md'
     : 'langsys-typescript server-rendering.md';
 
 const profile = {
@@ -954,7 +963,7 @@ const profile = {
     envPrefixes: prefixes,
     incumbents: incumbents.map((i) => i.name),
     langsys: { js: langsysInstalled, php: langsysPhp },
-    recommendedPackage: composer && !recommended ? 'langsys/langsys-php' : recommended,
+    recommendedPackage: composer && !recommended ? (laravel ? 'langsys/langsys-php-laravel' : 'langsys/langsys-php') : recommended,
     baseLocaleHints,
     catalogs,
     tracks,

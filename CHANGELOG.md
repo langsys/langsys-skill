@@ -23,7 +23,13 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   `pinned/laravel.md`. The primitives and rendering steps name the guide for the project's core.
   A SvelteKit or plain TypeScript app migrating from svelte-i18n, Paraglide or i18next is sent
   to the core skill's `migration.md` (legacyKeys), not the core 0.6 codemod guide. A test runs
-  ten project shapes and fails on any guide scan names that does not exist.
+  thirteen project shapes and fails on any guide scan names that does not exist, or on guidance
+  for a core the project may not run. Svelte below 4.0 and `langsys-js-typescript` below 0.7 are
+  on core 0.6, which ships no skill: they read the installed version's README and
+  `pinned/core-0.6/`. A binding whose version scan cannot read is pointed at `sdk-versions.md`
+  in every step, not at either core's guide. A Laravel project's primitives step names
+  `pinned/laravel.md`, and its recommended package is `langsys/langsys-php-laravel`, not
+  `langsys/langsys-php`.
 - `scan`, `doctor`, the installer, and the checks no longer lose output when piped. On macOS
   Node writes to a pipe asynchronously, and `process.exit()` quit before the pipe took it: `scan
   --json` on 300 components delivered 512 of about 70,000 bytes to a reader that started 0.3 s

@@ -693,11 +693,15 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
     // core/choosing-primitives.md and detect.md long after the payload dropped
     // them: Svelte, TypeScript and PHP guidance moved into each SDK's own skill.
     const SKILLS = new Set(['langsys-typescript', 'langsys-svelte', 'langsys-php']);
+    // Files scan cites inside an SDK's skill, as published: langsys-js-typescript
+    // 1.7.9 skill/ and langsys-js-svelte 4.2.1 skill/ (npm pack, 2026-12-12).
+    const SKILL_FILES = { 'langsys-typescript': ['primitives.md', 'migration.md', 'server-rendering.md'],
+                          'langsys-svelte': ['sveltekit.md'], 'langsys-php': [] };
     const PKGS = new Set(['langsys-js-react', 'langsys-js-vue', 'langsys-js-svelte', 'langsys-js-typescript']);
     const resolves = (track) => {
         const t = track.replace(/\s*\(.*\)$/, '');
         const [head, rest] = t.split(' ');
-        if (SKILLS.has(head)) return true;                       // a skill, or a file in it
+        if (SKILLS.has(head)) return !rest || SKILL_FILES[head].includes(rest);   // a skill, or a file in it
         if (PKGS.has(head) && /^README(-SSR)?$/.test(rest)) return true;
         if (head === 'the' && SKILLS.has(rest) ) return true;     // "the langsys-php skill"
         return existsSync(join(root, 'src/skill', t));
@@ -712,8 +716,14 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
         'plain TypeScript': project({ typescript: '^5.0.0' }, {}),
         'Remix': project({ react: '^18.0.0', '@remix-run/react': '^2.0.0' }, {}),
         'Laravel + React': project({ react: '^18.2.0' }, { 'composer.json': JSON.stringify({ require: { 'laravel/framework': '^11.0' } }) }),
-        'unknown React range': project({ react: '^18.0.0', 'langsys-js-react': 'workspace:*' }, {}),
+        'unknown React range': project({ react: '^18.0.0', next: '^14.0.0', 'langsys-js-react': 'workspace:*' }, {}),
+        'Svelte 3.6.17 (core 0.6) + svelte-i18n': project({ svelte: '^4.0.0', 'svelte-i18n': '^4.0.0', 'langsys-js-svelte': '^3.6.17' }, {
+            'node_modules/langsys-js-svelte/package.json': JSON.stringify({ name: 'langsys-js-svelte', version: '3.6.17' }) }),
+        'plain TypeScript on core 0.6.5 + i18next': project({ i18next: '^23.0.0', 'langsys-js-typescript': '^0.6.5' }, {}),
     };
+    const laravelOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
+    writeFileSync(join(laravelOnly, 'composer.json'), JSON.stringify({ require: { 'laravel/framework': '^11.0' } }));
+    fixtures['Laravel only'] = laravelOnly;
     const phpOnly = mkdtempSync(join(tmpdir(), 'langsys-scan-'));
     writeFileSync(join(phpOnly, 'composer.json'), JSON.stringify({ require: { php: '^8.2' } }));
     fixtures['PHP only'] = phpOnly;
@@ -724,12 +734,19 @@ test('every guide scan names exists: a payload file, an installed skill, or a pa
             const { tracks } = JSON.parse(run(['--json'])).profile;
             assert.ok(tracks.length, `${label}: scan named no track`);
             for (const t of tracks) assert.ok(resolves(t), `${label}: track "${t}" names nothing that exists`);
-            // A project on core 0.7 or 1.x is never sent to a core 0.6 codemod guide.
-            if (!/0\.6\.7|0\.2\.1|Laravel/.test(label)) {
+            const text = run([]);
+            // Each project reads only its own core's guidance (the core-0.6 fixtures
+            // are labelled with their version), and an unknown core reads neither.
+            const core06 = /0\.6\.7|0\.2\.1|core 0\.6/.test(label);
+            if (core06 || /unknown/.test(label)) {
+                assert.ok(!/langsys-typescript/.test(text), `${label}: the core 0.7/1.x skill named for a core it may not run:\n${text}`);
+            }
+            if (/unknown/.test(label)) assert.ok(!/pinned\/core-0\.6/.test(text), `${label}: guessed core 0.6`);
+            if (/Laravel/.test(label)) assert.ok(!/langsys-php(?!-laravel)/.test(text), `${label}: Laravel sent to the langsys-php skill or package`);
+            if (!core06 && !/Laravel/.test(label)) {
                 assert.ok(!tracks.some((t) => t.startsWith('pinned/migrate/')), `${label}: a core 0.6 migration guide on a newer core: ${tracks}`);
             }
             // The prose names guides too: step 2, step 3, step 4, and the prerender note.
-            const text = run([]);
             const named = [...text.matchAll(/(?:Read|See|with) ((?:the )?[\w./-]+(?: [\w./-]+\.md)?)/g)].map((m) => m[1])
                 .filter((n) => /\.md$|^langsys-|^the langsys-/.test(n));
             for (const n of named) assert.ok(resolves(n.replace(/ skill$/, '')), `${label}: scan's text names "${n}", which does not exist`);
