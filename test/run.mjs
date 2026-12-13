@@ -1675,6 +1675,14 @@ test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is
     const blind = releaseNotesCoverage({ versions, changelog, releases: null });
     assert.deepEqual(blind.missing, []);
     assert.deepEqual(blind.unchecked, ['0.7.8', '1.7.9']);
+
+    // A tag on origin the clone has not fetched: its own CHANGELOG was never
+    // read, so it is NOT FETCHED, not missing (langsys-php has no GitHub
+    // releases, so a stale clone hit this on every new tag).
+    const stale = releaseNotesCoverage({ versions, changelog, releases: new Set(),
+        fetched: new Set(['0.7.5', '0.7.6', '0.7.7', '0.7.8']) });
+    assert.deepEqual(stale.notFetched, ['1.7.9']);
+    assert.deepEqual(stale.missing, ['0.7.8'], 'a fetched tag with no notes is still missing');
 });
 
 test('install: embedded tool paths resolve for the scope they were installed into', () => {

@@ -236,7 +236,7 @@ for (const name of bindings) {
 // one a human cannot answer by reading package.json: a binding's own version
 // says nothing about the core underneath. `^0.6.5` pins the MINOR on a 0.x
 // version, so React 0.6 and Vue 0.2 cannot accept 0.7 at all; React 0.7 and
-// Vue 0.3 declare `^0.7.4`.
+// Vue 0.3 declare `^0.7.4`, and React 1.7.1 and Vue 1.3.3 declare `^1.7.9`.
 //
 // Reported per binding, from the layout on disk, because a nested copy is both
 // the honest answer and a hazard worth naming.
