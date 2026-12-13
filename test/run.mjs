@@ -1689,6 +1689,42 @@ test('drift-guard: tags on origin the clone has not fetched are set aside, never
     }
 });
 
+test('drift-guard: the release-notes report says what it skipped and never passes on nothing', async () => {
+    const { releaseNotesReport } = await import('../src/bin/drift-guard.mjs');
+    const none = { inChangelog: [], inRelease: [], missing: [], unchecked: [] };
+    const tags = (o) => ({ local: [], behind: [], localOnly: [], source: 'origin', ...o });
+
+    // Every local tag is local-only (never pushed): the ignored line still prints.
+    const pushedNothing = releaseNotesReport({ name: 'x', tags: tags({ localOnly: ['v1.0.0'] }), coverage: none });
+    assert.equal(pushedNothing.length, 1);
+    assert.match(pushedNothing[0], /ignored 1 tag/);
+
+    // Held tags all predate the CHANGELOG's first heading: judged nothing, so no pass line.
+    const judgedNothing = releaseNotesReport({ name: 'x', tags: tags({ local: ['v1.0.0'] }), coverage: none });
+    assert.deepEqual(judgedNothing, []);
+
+    // Only unfetched tags: NOT FETCHED, and no "all … have notes".
+    const onlyBehind = releaseNotesReport({ name: 'x', tags: tags({ behind: ['v2.0.0'] }), coverage: none });
+    assert.equal(onlyBehind.length, 1);
+    assert.match(onlyBehind[0], /NOT FETCHED 1 tag/);
+
+    // A missing verdict while behind says a later tag may settle it.
+    const behindMissing = releaseNotesReport({ name: 'x', tags: tags({ local: ['v1.0.0'], behind: ['v1.0.1'] }),
+        coverage: { ...none, missing: ['1.0.0'] } });
+    assert.match(behindMissing.find((l) => /no CHANGELOG section/.test(l)), /may document them/);
+
+    // gh unreadable: UNCHECKED carries the reason, and there is no pass line.
+    const blind = releaseNotesReport({ name: 'x', tags: tags({ local: ['v1.0.0', 'v1.1.0'] }),
+        coverage: { ...none, inChangelog: ['1.0.0'], unchecked: ['1.1.0'] }, ghError: 'not logged in' });
+    assert.deepEqual(blind.length, 1);
+    assert.match(blind[0], /UNCHECKED 1 .*not logged in/);
+
+    // The clean case passes, with the split between sources.
+    const clean = releaseNotesReport({ name: 'x', tags: tags({ local: ['v1.0.0', 'v1.1.0'] }),
+        coverage: { ...none, inChangelog: ['1.0.0'], inRelease: ['1.1.0'] } });
+    assert.deepEqual(clean, ['x: all 2 fetched release tags have notes: 1 in a tagged CHANGELOG, 1 only as a GitHub release']);
+});
+
 test('drift-guard: a GitHub release counts as notes, and an unreadable GitHub is unchecked, not missing', async () => {
     // From 2026-12-12 the JS SDKs write notes into GitHub releases and froze
     // CHANGELOG.md at 0.7.7. A CHANGELOG-only check called every 1.x release

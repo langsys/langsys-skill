@@ -305,6 +305,41 @@ export function releaseNotesCoverage({ versions, changelog, releases }) {
     return { inChangelog, inRelease, missing, unchecked };
 }
 
+/**
+ * The notes one sibling's release-notes check prints. Pure, so every branch is
+ * tested: the wiring around it went wrong four times in review while the pieces
+ * it joins were each correct.
+ */
+export function releaseNotesReport({ name, tags, coverage, ghError }) {
+    const { behind, localOnly, source } = tags;
+    const { inChangelog, inRelease, missing, unchecked } = coverage;
+    const strip = (vs) => vs.map((t) => t.replace(/^v/, ''));
+    const list = (vs) => `${vs.slice(0, 6).join(', ')}${vs.length > 6 ? '…' : ''}`;
+    const from = source === 'local' ? ' (origin was unreachable: only the local clone\'s tags were checked)' : '';
+    const stale = behind.length ? ' A later tag the clone has not fetched may document them.' : '';
+    const out = [];
+    if (localOnly.length) {
+        out.push(`${name}: ignored ${localOnly.length} tag(s) the clone holds that origin does not — ${list(localOnly)}. Not a release (never pushed, or withdrawn); \`git -C ../${name} fetch --prune --prune-tags\` drops withdrawn ones.`);
+    }
+    if (behind.length) {
+        out.push(`${name}: NOT FETCHED ${behind.length} tag(s) on origin that the local clone lacks — ${list(strip(behind))}. Not checked; run \`git -C ../${name} fetch --tags\` and re-run.`);
+    }
+    if (missing.length) {
+        out.push(`${name}: ${missing.length} released tag(s) with no CHANGELOG section at any tag and no GitHub release — ${list(missing)}${from}.${stale} A missing entry is a doc defect that causes others: nothing prompts CLAUDE.md/README updates.`);
+    }
+    if (unchecked.length) {
+        out.push(`${name}: UNCHECKED ${unchecked.length} released tag(s) with no CHANGELOG section — ${list(unchecked)}. GitHub releases could not be read (${ghError}), so whether they have notes is unknown, not missing${from}.`);
+    }
+    // A pass line only when something was judged and nothing failed: "all 0 have
+    // notes" reads as a pass when nothing was checked.
+    const judged = inChangelog.length + inRelease.length;
+    if (judged && !missing.length && !unchecked.length) {
+        const split = inRelease.length ? `: ${inChangelog.length} in a tagged CHANGELOG, ${inRelease.length} only as a GitHub release` : '';
+        out.push(`${name}: all ${judged} fetched release tags have notes${split}${from}`);
+    }
+    return out;
+}
+
 // ── Executable body ─────────────────────────────────────────────────────────
 //
 // Everything below runs only when this file is invoked directly. The helper
@@ -609,36 +644,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             // so every verdict comes from one snapshot. Tags only on origin are
             // reported once, as not checked. (Mixing the two views made each
             // partial state, such as unfetched plus gh signed out, a guess.)
-            const { local, behind, localOnly, source } = clonedTags(repo);
-            if (local.length === 0 && behind.length === 0) continue;
-            if (localOnly.length) {
-                notes.push(`${name}: ignored ${localOnly.length} tag(s) the clone holds that origin does not — ${localOnly.slice(0, 6).join(', ')}${localOnly.length > 6 ? '…' : ''}. Not a release (never pushed, or withdrawn); \`git -C ../${name} fetch --prune --prune-tags\` drops withdrawn ones.`);
-            }
-
-            const changelog = taggedChangelogVersions(repo, local);
+            const tags = clonedTags(repo);
+            if (!tags.local.length && !tags.behind.length && !tags.localOnly.length) continue;
             const gh = githubReleaseVersions(repo);
-            const { inChangelog, inRelease, missing, unchecked } = releaseNotesCoverage({
-                versions: local.map((t) => t.replace(/^v/, '')),
-                changelog,
+            const coverage = releaseNotesCoverage({
+                versions: tags.local.map((t) => t.replace(/^v/, '')),
+                changelog: taggedChangelogVersions(repo, tags.local),
                 releases: gh.versions ?? null,
             });
-            const list = (vs) => `${vs.slice(0, 6).join(', ')}${vs.length > 6 ? '…' : ''}`;
-            const from = source === 'local' ? ' (origin was unreachable: only the local clone\'s tags were checked)' : '';
-            const stale = behind.length ? ' A later tag the clone has not fetched may document them.' : '';
-
-            if (behind.length) {
-                notes.push(`${name}: NOT FETCHED ${behind.length} tag(s) on origin that the local clone lacks — ${list(behind.map((t) => t.replace(/^v/, '')))}. Not checked; run \`git -C ../${name} fetch --tags\` and re-run.`);
-            }
-            if (missing.length) {
-                notes.push(`${name}: ${missing.length} released tag(s) with no CHANGELOG section at any tag and no GitHub release — ${list(missing)}${from}.${stale} A missing entry is a doc defect that causes others: nothing prompts CLAUDE.md/README updates.`);
-            }
-            if (unchecked.length) {
-                notes.push(`${name}: UNCHECKED ${unchecked.length} released tag(s) with no CHANGELOG section — ${list(unchecked)}. GitHub releases could not be read (${gh.error}), so whether they have notes is unknown, not missing${from}.`);
-            }
-            if (local.length && !missing.length && !unchecked.length) {
-                const split = inRelease.length ? `: ${inChangelog.length} in a tagged CHANGELOG, ${inRelease.length} only as a GitHub release` : '';
-                notes.push(`${name}: all ${inChangelog.length + inRelease.length} fetched release tags have notes${split}${from}`);
-            }
+            notes.push(...releaseNotesReport({ name, tags, coverage, ghError: gh.error }));
         }
     }
 
