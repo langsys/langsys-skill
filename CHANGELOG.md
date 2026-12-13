@@ -62,6 +62,10 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
   once Langsys makes that phrase a plural, and on `langsys-php` 2.2.2 and 2.3.1 `'1,234.5'`
   renders `1 Download`. Measured on 0.6.5, 0.7.8, 1.7.9 and PHP 2.2.2 and 2.3.1. The core-0.6
   interpolation guide and the react-intl and vue-i18n migration guides follow.
+- `doctor`: two copies of the core get the fix that matches which copy is older. React 1.7.1
+  (core `^1.7.9`) beside a direct `^0.7.x` core used to be told to drop the core, because the
+  check compared minors; it is now told to give the direct dependency the binding's range. A
+  direct core newer than the binding accepts still has to go, or the binding has to move up.
 
 ## 0.3.5 - 2026-11-24
 

@@ -249,21 +249,25 @@ for (const name of bindings) {
     if (!resolved) continue;
 
     if (nested && top && nested.version !== top.version) {
-        // The fix depends on whether the two ranges can meet. A 0.6 binding
-        // cannot share a 0.7 core, so the only fix is removing the direct one;
-        // a 0.7 binding beside an older 0.7 core just needs a range that dedupes.
-        const sameMinor = nested.version.split('.').slice(0, 2).join('.') ===
-                          top.version.split('.').slice(0, 2).join('.');
+        // The fix depends on which copy is older. A direct core OLDER than the
+        // binding's own just needs the binding's range: React 0.7 beside core
+        // 0.7.3, or React 1.7.1 (^1.7.9) beside a direct ^0.7.x, which the 1.x
+        // renumbering made common. A direct core NEWER than the binding can
+        // accept (React 0.6 beside core 0.7) cannot be shared: drop it, or move
+        // the binding to a release on that core. Comparing minors got the 1.x
+        // case backwards, telling the app to drop its core.
+        const directOlder = cmpVersion(top.version, nested.version) < 0;
         const declared = readJson(join(root, 'node_modules', name, 'package.json'))
             ?.dependencies?.['langsys-js-typescript'];
         err(`${name} runs on core ${nested.version} while the project also has core ${top.version}`,
             `Two copies of the core are installed, so there are two module instances: two locale ` +
             `subscriptions, two in-memory catalogs and two registration queues over one project, ` +
             `neither aware of the other. Nothing errors and the base language renders correctly. ` +
-            (sameMinor
+            (directOlder
                 ? `Remove the direct langsys-js-typescript dependency, or give it a range ${name}'s own ` +
                   `${declared ?? 'range'} accepts, so that \`npm ls langsys-js-typescript\` shows one version.`
-                : `Remove the direct langsys-js-typescript dependency and import only from ${name}; ` +
+                : `Remove the direct langsys-js-typescript dependency and import only from ${name}, or ` +
+                  `upgrade ${name} to a release whose core range accepts ${top.version}; ` +
                   `a core ${top.version} feature is not reachable from a binding on core ${nested.version}.`));
     } else {
         ok(`${name} runs on core ${resolved}`,

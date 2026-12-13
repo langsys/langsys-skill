@@ -2484,7 +2484,17 @@ test('tree: two copies of the core get the fix their ranges allow', () => {
     // one, so there the only fix is dropping the direct dependency.
     const same = reactOnCore({ react: '0.7.0', declares: '^0.7.4', top: '0.7.3', nested: '0.7.5' });
     const cross = reactOnCore({ react: '0.6.7', declares: '^0.6.5', top: '0.7.0', nested: '0.6.5' });
+    // Measured 2026-12-12: react 1.7.1 (^1.7.9) beside a direct ^0.7.6 nests 1.7.9
+    // over a hoisted 0.7.8. Different minors, yet the fix is the binding's range.
+    const onex = reactOnCore({ react: '1.7.1', declares: '^1.7.9', top: '0.7.8', nested: '1.7.9' });
     try {
+        const c = doctorOn(onex);
+        assert.match(c, /runs on core 1\.7\.9 while the project also has core 0\.7\.8/);
+        assert.match(c, /a range langsys-js-react's own \^1\.7\.9 accepts/,
+            'an older direct core across the 1.x renumbering is fixed by the binding\'s range');
+        assert.doesNotMatch(c, /not reachable from a binding/,
+            'dropping the core is the wrong fix when the direct copy is the older one');
+
         const a = doctorOn(same);
         assert.match(a, /runs on core 0\.7\.5 while the project also has core 0\.7\.3/);
         assert.match(a, /a range langsys-js-react's own \^0\.7\.4 accepts/,
@@ -2498,6 +2508,7 @@ test('tree: two copies of the core get the fix their ranges allow', () => {
         assert.doesNotMatch(b, /accepts, so that/);
     } finally {
         rmSync(same, { recursive: true, force: true });
+        rmSync(onex, { recursive: true, force: true });
         rmSync(cross, { recursive: true, force: true });
     }
 });
