@@ -872,11 +872,12 @@ for (const h of hazards) bump(hazardsByRule, h.rule);
 /**
  * Which core a React or Vue app will run: 'core07', 'core06', or 'unknown'.
  *
- * React 0.7 and Vue 0.3 run on core 0.7, which the pinned integrate/ guides and
- * the migrate/ codemods (core 0.6 only) do not describe. Decided, in order, by:
+ * React 0.7+ and Vue 0.3+ run on core 0.7 or 1.x ('core07' covers both), which
+ * the pinned integrate/ guides and the migrate/ codemods (core 0.6 only) do not
+ * describe; React 1.7.1 and Vue 1.3.3 are on core 1.7.9. Decided, in order, by:
  * the installed binding (searching parent node_modules too, since a workspace
  * hoists it); else the range package.json declares, since `^0.6.7` installs 0.6;
- * else, with no binding declared at all, a fresh install, which gets 0.7. A
+ * else, with no binding declared at all, a fresh install, which gets 1.x. A
  * declared range that names no version (workspace:, a git URL) is 'unknown'.
  * Matches sdk-versions.md and doctor, which must not route the same project
  * differently.
@@ -898,7 +899,7 @@ function bindingCore(name) {
 function readJsonSafe(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }
 const bindingRoute = recommended in CORE07_FROM ? bindingCore(recommended) : null;
 
-// Built as before; on core 0.7 only the React/Vue pieces are swapped, so the
+// Built as before; on core 0.7 or 1.x only the React/Vue pieces are swapped, so the
 // PHP side of a two-SDK project (composer, Laravel files) keeps its own tracks.
 const JS_SSR_TRACKS = new Set(['ssr/nextjs.md', 'ssr/nuxt.md']);
 const JS_MIGRATE_TRACKS = new Set(['migrate/i18next.md', 'migrate/react-intl.md', 'migrate/vue-i18n.md']);

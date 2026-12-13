@@ -123,8 +123,8 @@ function reportPin(name, v) {
         ok(`${name}@${v} matches the pinned guide`,
            PINNED_CORE_PACKAGES.has(name) ? `That guide describes base SDK core ${PINNED_CORE}.` : undefined);
     } else {
-        // React 0.7 and Vue 0.3 left the pinned guides' core: they resolve core
-        // 0.7, whose own skill (`langsys-typescript`) the installer copies in. So
+        // React 0.7+ and Vue 0.3+ left the pinned guides' core: they resolve core
+        // 0.7 or 1.x, whose own skill (`langsys-typescript`) the installer copies in. So
         // past the pin, the core half of the guidance is that skill and only the
         // binding half is the README. Keyed on the RESOLVED core, not the
         // binding's version, because the core is what decides behaviour.
