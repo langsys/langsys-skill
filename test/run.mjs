@@ -1670,10 +1670,15 @@ test('drift-guard: tags on origin the clone has not fetched are set aside, never
         writeFileSync(join(up, 'CHANGELOG.md'), '## 1.1.0 - 2026-12-10\n\n## 1.0.0 - 2026-12-01\n');
         git(up, 'commit', '-qam', 'r2'); git(up, 'tag', 'v1.1.0');
 
-        const { local, behind, source } = clonedTags(clone);
+        // A tag only the clone has (never pushed, or withdrawn upstream and not
+        // pruned) is not a release, and must not be judged as one.
+        git(clone, 'tag', 'v0.9.9');
+
+        const { local, behind, localOnly, source } = clonedTags(clone);
         assert.equal(source, 'origin');
         assert.deepEqual(local, ['v1.0.0']);
         assert.deepEqual(behind, ['v1.1.0'], 'the unfetched tag is reported as behind');
+        assert.deepEqual(localOnly, ['v0.9.9'], 'a tag origin lacks is set aside, not classified');
         // With gh unreadable, the held tag is judged on its own CHANGELOG and the
         // unfetched one appears in no verdict at all.
         const cov = releaseNotesCoverage({ versions: local.map((t) => t.slice(1)),

@@ -234,15 +234,23 @@ export function releasedTags(repo) {
 }
 
 /**
- * The version tags the clone holds (`local`), and those only on origin (`behind`).
- * `behind` is empty when origin is unreachable: nothing to compare against.
+ * Which version tags can be judged. `local`: released tags the clone holds, that
+ * is, on origin too when origin is reachable. `behind`: on origin, not in the
+ * clone. `localOnly`: in the clone, not on origin (never pushed, or withdrawn and
+ * not pruned), so not a release. With origin unreachable, every local tag counts.
  */
 export function clonedTags(repo) {
     let local = [];
     try { local = gitOut(repo, ['tag']).split('\n').map((t) => t.trim()).filter((t) => VERSION_TAG.test(t)); } catch { /* none */ }
     const { tags: origin, source } = releasedTags(repo);
-    const held = new Set(local);
-    return { local, behind: source === 'origin' ? origin.filter((t) => !held.has(t)) : [], source };
+    if (source !== 'origin') return { local, behind: [], localOnly: [], source };
+    const held = new Set(local), released = new Set(origin);
+    return {
+        local: local.filter((t) => released.has(t)),
+        behind: origin.filter((t) => !held.has(t)),
+        localOnly: local.filter((t) => !released.has(t)),
+        source,
+    };
 }
 
 /** Union of the CHANGELOG headings at every tag the local clone holds. Never reads the working tree. */
@@ -601,8 +609,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             // so every verdict comes from one snapshot. Tags only on origin are
             // reported once, as not checked. (Mixing the two views made each
             // partial state, such as unfetched plus gh signed out, a guess.)
-            const { local, behind, source } = clonedTags(repo);
+            const { local, behind, localOnly, source } = clonedTags(repo);
             if (local.length === 0 && behind.length === 0) continue;
+            if (localOnly.length) {
+                notes.push(`${name}: ignored ${localOnly.length} tag(s) the clone holds that origin does not — ${localOnly.slice(0, 6).join(', ')}${localOnly.length > 6 ? '…' : ''}. Not a release (never pushed, or withdrawn); \`git -C ../${name} fetch --prune --prune-tags\` drops withdrawn ones.`);
+            }
 
             const changelog = taggedChangelogVersions(repo, local);
             const gh = githubReleaseVersions(repo);
@@ -624,7 +635,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             if (unchecked.length) {
                 notes.push(`${name}: UNCHECKED ${unchecked.length} released tag(s) with no CHANGELOG section — ${list(unchecked)}. GitHub releases could not be read (${gh.error}), so whether they have notes is unknown, not missing${from}.`);
             }
-            if (!missing.length && !unchecked.length) {
+            if (local.length && !missing.length && !unchecked.length) {
                 const split = inRelease.length ? `: ${inChangelog.length} in a tagged CHANGELOG, ${inRelease.length} only as a GitHub release` : '';
                 notes.push(`${name}: all ${inChangelog.length + inRelease.length} fetched release tags have notes${split}${from}`);
             }
