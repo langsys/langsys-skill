@@ -1009,9 +1009,10 @@ if (composer) tracks.push(laravel ? 'pinned/laravel.md' : 'langsys-php');
 if (metaFramework?.track) {
     if (bindingRoute === 'core07' && JS_SSR_TRACKS.has(metaFramework.track)) tracks.push(`${recommended} README-SSR`);
     // The pinned SSR guides go with react.md and vue.md, so with the same exact
-    // version; off it, the package README already named covers SSR.
+    // version; off it, the binding's README (already named) links its README-SSR.
+    // Only for those two bindings: anything else keeps the track as before.
     else if (bindingRoute === 'core06' && JS_SSR_TRACKS.has(metaFramework.track)
-             && !(PINNED_BINDING[recommended] && runsExactly(PINNED_BINDING[recommended][1]))) { /* README */ }
+             && PINNED_BINDING[recommended] && !runsExactly(PINNED_BINDING[recommended][1])) { /* README */ }
     else if (!(bindingRoute === 'unknown' && JS_SSR_TRACKS.has(metaFramework.track))) tracks.push(metaFramework.track);
 }
 // The pinned migrate/ guides are the core 0.6 codemod route. On core 0.7 or
