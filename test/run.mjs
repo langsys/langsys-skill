@@ -793,6 +793,11 @@ test('scan names a pinned guide only for the exact version it describes, and no 
         ['React 0.6.7 + Next', { react: '^18.0.0', next: '^14.0.0', [R]: '0.6.7' }, {}, ['pinned/react.md', 'pinned/ssr-nextjs.md'], [`${R} README`]],
         // Nuxt without `vue` declared reads as vanilla (a known detection gap); it keeps ssr-nuxt.md as before.
         ['Nuxt + Vue 0.2.1, no vue dep', { nuxt: '^3.0.0', [V]: '0.2.1' }, { ...inst(V, '0.2.1'), ...inst(T, '0.6.5') }, ['pinned/ssr-nuxt.md'], []],
+        // The core-0.6 library guides are React or Vue mapping tables; others read the method.
+        ['Svelte 3.6.17 + i18next', { svelte: '^4.0.0', [S]: '3.6.17', i18next: '^23.0.0' }, {}, ['pinned/migrate/_method.md'], ['pinned/migrate/i18next.md']],
+        ['core 0.6.5 + i18next', { [T]: '0.6.5', i18next: '^23.0.0' }, {}, ['pinned/migrate/_method.md'], ['pinned/migrate/i18next.md']],
+        ['React 0.6.7 + react-i18next', { react: '^18.0.0', [R]: '0.6.7', 'react-i18next': '^14.0.0' }, {}, ['pinned/migrate/i18next.md'], []],
+        ['Vue 0.2.1 + vue-i18n', { vue: '^3.4.0', [V]: '0.2.1', 'vue-i18n': '^9.0.0' }, {}, ['pinned/migrate/vue-i18n.md'], []],
         ['Vue 0.2.0 + Nuxt', { vue: '^3.4.0', nuxt: '^3.0.0', [V]: '0.2.0' }, {}, [`${V} README`], ['pinned/ssr-nuxt.md', 'pinned/vue.md']],
         ['Vue 0.2.0 installed', { vue: '^3.4.0', [V]: '^0.2.0' }, inst(V, '0.2.0'), [`${V} README`], ['pinned/vue.md']],
         ['Vue ~0.2.0 not installed', { vue: '^3.4.0', [V]: '~0.2.0' }, {}, ['pinned/vue.md'], [`${V} README`]],

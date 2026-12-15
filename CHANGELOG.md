@@ -13,6 +13,11 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 
 ## Unreleased
 
+- `scan` names a core-0.6 library migration guide only for the framework it maps to:
+  `pinned/migrate/i18next.md` and `react-intl.md` for React, `vue-i18n.md` for Vue. Their tables
+  translate to `useT()`, `<Phrase>` and `useLocaleStore()`, so a Svelte 3.x or plain TypeScript app
+  on core 0.6 using i18next was handed React code. It now reads `pinned/migrate/_method.md`, the
+  framework-neutral method.
 - `scan` names `pinned/react.md` and `pinned/vue.md` only for the version each describes,
   `langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1. It used to give them to any React or Vue app
   on core 0.6, so an app on React 0.6.3 read a guide for 0.6.7. Any other version now reads that

@@ -958,6 +958,8 @@ function runsExactly(pin) {
 // their README; Laravel keeps pinned/laravel.md because it installs PHP SDK 1.3.x.
 const JS_SSR_TRACKS = new Set(['pinned/ssr-nextjs.md', 'pinned/ssr-nuxt.md']);
 const JS_MIGRATE_TRACKS = new Set(['pinned/migrate/i18next.md', 'pinned/migrate/react-intl.md', 'pinned/migrate/vue-i18n.md']);
+// The framework each core-0.6 library guide's mapping table is written for.
+const MIGRATE_FRAMEWORK = { 'pinned/migrate/i18next.md': 'react', 'pinned/migrate/react-intl.md': 'react', 'pinned/migrate/vue-i18n.md': 'vue' };
 const laravel = Boolean(phpDeps['laravel/framework']);
 // Each pinned guide with the one version it describes (doctor's PINNED).
 const PINNED_BINDING = { 'langsys-js-react': ['pinned/react.md', '0.6.7'], 'langsys-js-vue': ['pinned/vue.md', '0.2.1'] };
@@ -1024,6 +1026,10 @@ for (const i of incumbents) {
         t = bindingRoute !== 'core07' ? null
             : coreSkill ? 'langsys-typescript migration.md (legacyKeys)' : `${CORE} README`;
     }
+    // On core 0.6 the library guides' mapping tables are framework-specific
+    // (useT(), <Trans> to <Phrase>, useLocaleStore()): any other framework reads
+    // the framework-neutral method.
+    if (bindingRoute === 'core06' && MIGRATE_FRAMEWORK[t] && MIGRATE_FRAMEWORK[t] !== framework) t = 'pinned/migrate/_method.md';
     if (t && !tracks.includes(t)) tracks.push(t);
 }
 
