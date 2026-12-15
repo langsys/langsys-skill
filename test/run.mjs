@@ -788,6 +788,10 @@ test('scan names a pinned guide only for the exact version it describes, and no 
         // A fresh install of ^0.6.3 takes 0.6.7, the last 0.6.x: the pinned guide is right.
         ['React ^0.6.3 not installed', { react: '^18.0.0', [R]: '^0.6.3' }, {}, ['pinned/react.md'], [`${R} README`]],
         ['React 0.6.7 installed', { react: '^18.0.0', [R]: '^0.6.3' }, inst(R, '0.6.7'), ['pinned/react.md'], [`${R} README`]],
+        // The pinned SSR guides go with the same exact versions.
+        ['React 0.6.3 + Next', { react: '^18.0.0', next: '^14.0.0', [R]: '0.6.3' }, {}, [`${R} README`], ['pinned/ssr-nextjs.md', 'pinned/react.md']],
+        ['React 0.6.7 + Next', { react: '^18.0.0', next: '^14.0.0', [R]: '0.6.7' }, {}, ['pinned/react.md', 'pinned/ssr-nextjs.md'], [`${R} README`]],
+        ['Vue 0.2.0 + Nuxt', { vue: '^3.4.0', nuxt: '^3.0.0', [V]: '0.2.0' }, {}, [`${V} README`], ['pinned/ssr-nuxt.md', 'pinned/vue.md']],
         ['Vue 0.2.0 installed', { vue: '^3.4.0', [V]: '^0.2.0' }, inst(V, '0.2.0'), [`${V} README`], ['pinned/vue.md']],
         ['Vue ~0.2.0 not installed', { vue: '^3.4.0', [V]: '~0.2.0' }, {}, ['pinned/vue.md'], [`${V} README`]],
         ['Svelte 4.0.0 installed', { svelte: '^5.0.0', [S]: '^4.0.0' }, inst(S, '4.0.0'), ['langsys-typescript', `${S} README`], ['langsys-svelte']],

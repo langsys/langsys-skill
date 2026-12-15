@@ -16,7 +16,8 @@ entry**, leaving `CLAUDE.md` stranded on the old signature for eleven releases:
 - `scan` names `pinned/react.md` and `pinned/vue.md` only for the version each describes,
   `langsys-js-react` 0.6.7 and `langsys-js-vue` 0.2.1. It used to give them to any React or Vue app
   on core 0.6, so an app on React 0.6.3 read a guide for 0.6.7. Any other version now reads that
-  package's README, as `sdk-versions.md` and `doctor` already said. scan reads the version from
+  package's README, as `sdk-versions.md` and `doctor` already said, and the same goes for
+  their companions `pinned/ssr-nextjs.md` and `pinned/ssr-nuxt.md`. scan reads the version from
   the installed copy, else an exact pin in package.json. It does not read lockfiles, and says so
   in its blind spots; run it after install for the exact version. A caret or tilde range on its
   own gets the pinned guide, because a fresh install of `^0.6.3` takes 0.6.7, the last 0.6.x. The
